@@ -197,7 +197,7 @@ vegetazione evita muri e recinzioni già posati, le collisioni guardano gli ogge
 |---|---|---|
 | 1 | [65-81](../../scripts/build_real_road.py#L65) | legge il progetto e `route.json`; costruisce la `Route` (A→B, non chiusa) |
 | 2 | [83](../../scripts/build_real_road.py#L83) | `centerline_from_route`: asse campionato ogni **2 m**, levigatura gaussiana σ 4 m |
-| 3 | [86-109](../../scripts/build_real_road.py#L86) | quote dal DTM sul Fuso 12, levigate con σ 5 m; la quota del primo punto diventa lo zero (`datum`) |
+| 3 | [86-109](../../scripts/build_real_road.py#L86) | quote dal DTM sul Fuso 12, levigate con σ 5 m; poi `repair_bumps` corregge **solo le buche** (raggio verticale sotto `bump_min_radius_m`, 100 m: a Mizzole 8 tratti, 548 m, dove il LiDAR prende un fosso o una scarpata accanto all'asfalto), lasciando identico il resto del profilo; la quota del primo punto diventa lo zero (`datum`) |
 | 4 | [120-147](../../scripts/build_real_road.py#L120) | larghezze: classe regionale entro 15 m (1→3,2 m, 2→4,5, 3→6,5, 4→8,5; ripiego 4,5), tratto di Via Bisano a 2,8 m tra 3100 e 4890 m, levigatura σ 8 m, poi **× 1,5** |
 | 5 | [148-149](../../scripts/build_real_road.py#L148) | `road_scene`: `1ROAD_main`, banchine da 0,6 m, nessuna barriera, helper a 0,4 m |
 | 6 | [150-195](../../scripts/build_real_road.py#L150) | sposta gli helper: `AC_PIT_0` a 31 m, `AC_START_0` a 34 m (ruotati di 180°, vedi [cap. 9](09-formato-kn5-e-pacchetto-ac.md#97-conversione-delle-coordinate)), via cronometrata `AC_TIME_0` a 60 m, arrivo `AC_TIME_1` 100 m prima della fine |
@@ -339,7 +339,7 @@ profilo di larghezze né la scenografia. Per un tracciato come Mizzole serve
 - `tests/unit/`: primitive binarie, writer con byte attesi scritti a mano, reader,
   coordinate, geometria, validazione, configurazione, installazione, geodati, segnaletica.
 - `tests/integration/`: pacchetto demo completo, pipeline OSM, golden, test Blender headless
-  (saltato se Blender non c'è: è l'unico test "skipped" nell'esito 210 passati, 1 saltato).
+  (saltato se Blender non c'è: è l'unico test "skipped" nell'esito 212 passati, 1 saltato).
 - `tests/blender/run_blender_tests.py`: in Blender verifica che la raccolta non modifichi la
   scena, che posizioni, triangoli, materiali e **UV** coincidano con il percorso Python puro,
   e che gli operatori dell'add-on funzionino.

@@ -165,6 +165,18 @@ Se ti serve invertire il senso di marcia, aggiungi `reverse=True` a `build_route
 Una risoluzione di 1–5 m va bene; il LiDAR a 1 m va spesso ricampionato (per dimensione dei
 file e tempi), 5 m è quanto usato a Mizzole.
 
+**Buche del DTM.** Dove la linea di OpenStreetMap si allontana di qualche metro dall'asse vero
+(strade strette, a una corsia), il DTM prende ogni tanto un fosso o una scarpata accanto
+all'asfalto: in gioco sono buche secche. La build le corregge **solo dove stanno** con
+`repair_bumps` ([centerline.py](../../src/ac_track_exporter/geo/centerline.py)): cerca i
+punti con raggio verticale sotto `bump_min_radius_m` (chiave facoltativa del file di
+progetto, predefinita **100 m**), li rimodella con un margine di circa 20 m e lascia ogni
+altro punto identico, con quota e pendenza agganciate ai due lati. A Mizzole: 12 buche in 8
+tratti (548 m), quota spostata al massimo di 0,63 m, salite e pendenze su 100 m invariate. I
+tratti corretti sono elencati in `bumps_repaired_m` nel file `*.centerline.json`. Alzare il
+valore (150 m) corregge anche le zone più lievi; 0 disattiva la correzione. Una levigatura
+uniforme di tutto il profilo è stata provata e scartata: ammorbidiva anche le pendenze vere.
+
 ### 3.2 Il sistema di coordinate: il punto da cambiare
 
 Le coordinate del DTM sono in metri (est, nord) di una proiezione cartografica. Il codice
@@ -381,7 +393,7 @@ e un file di progetto, per esempio `projects/mia-strada.json`:
 ```
 
 Regole (dettagli in [05-costruire-il-tracciato.md](05-costruire-il-tracciato.md) §7): percorsi
-relativi alla cartella del file di progetto; `slug` solo minuscole, cifre e `_`; `tracks_dir`
+relativi alla cartella del file di progetto; `slug` solo minuscole, cifre e `_`; `bump_min_radius_m` (paragrafo 3) e `tracks_dir`
 facoltativo. Prima di pubblicare dati reali nel repository controlla le licenze
 ([04-dati-e-fonti.md](04-dati-e-fonti.md)); per tenerli privati usa una cartella fuori dal
 repository e un file di progetto `*.local.json`.

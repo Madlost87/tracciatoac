@@ -515,7 +515,7 @@ finale: **da verificare**.
 ## 7.14 Budget di prestazioni
 
 Il tracciato si guida in VR, quindi ogni oggetto fuori strada deve costare poco. Numeri
-della build attuale (`build-summary.local.json`): **472.140 triangoli**, 1.040.521
+della build attuale (`build-summary.local.json`): **472.140 triangoli**, 1.040.583
 vertici, KN5 da 98,2 MB.
 
 | Famiglia | Triangoli (circa) |

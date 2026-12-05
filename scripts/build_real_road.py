@@ -20,7 +20,11 @@ from _bootstrap import bootstrap, script_args  # noqa: E402
 bootstrap()
 
 from ac_track_exporter.core.diagnostics import Report  # noqa: E402
-from ac_track_exporter.geo.centerline import centerline_from_route, gaussian_smooth  # noqa: E402
+from ac_track_exporter.geo.centerline import (  # noqa: E402
+    centerline_from_route,
+    gaussian_smooth,
+    repair_bumps,
+)
 from ac_track_exporter.geo.dtm import AsciiGrid, TerrainError, TerrainMosaic  # noqa: E402
 from ac_track_exporter.geo.projection import LocalFrame, tm_forward  # noqa: E402
 from ac_track_exporter.geo.road_builder import RoadOptions, road_metadata, road_scene  # noqa: E402
@@ -104,12 +108,20 @@ def main() -> None:
         [(i * cl.spacing_m, z) for i, z in enumerate(raw)], False, cl.spacing_m, 5.0,
     )
     elevations = [p[1] for p in height_points]
+    # Only the jolts: where the LiDAR caught a ditch or bank beside the asphalt (vertical
+    # radius under bump_min_radius_m). Every other sample keeps its height and grade.
+    bump_radius = float(cfg.get("bump_min_radius_m", 100.0))
+    elevations, bump_stretches = repair_bumps(elevations, cl.spacing_m, bump_radius)
+    print(f"Bumps repaired: {len(bump_stretches)} stretches, "
+          f"{sum(b - a for a, b in bump_stretches):.0f} m", flush=True)
     print(f"Elevation: {elevations[0]:.1f} -> {elevations[-1]:.1f} m", flush=True)
     datum = raw[0]
     cl.points = [(x, y, z - datum) for (x, y, _), z in zip(cl.points, elevations, strict=True)]
     cl.source.update({
         "elevation_source": "Regione del Veneto · DTM LIDAR 5M · IODL 2.0",
         "elevation_origin_m": datum, "elevation_smoothing_sigma_m": 5.0,
+        "bump_min_radius_m": bump_radius,
+        "bumps_repaired_m": [[round(a, 1), round(b, 1)] for a, b in bump_stretches],
         "attribution": (
             "© OpenStreetMap contributors (ODbL 1.0); "
             "Regione del Veneto – L.R. n. 28/76 – Formazione della Carta Tecnica Regionale (IODL 2.0)"

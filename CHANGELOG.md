@@ -6,6 +6,13 @@ deve essere annotata qui con il motivo.
 
 ## [Unreleased] — 0.1.0.dev0
 
+### Corretto (profilo)
+- Buche del profilo altimetrico: `geo.centerline.repair_bumps` corregge solo i punti con raggio
+  verticale sotto 100 m (chiave `bump_min_radius_m`), dove il LiDAR prende un fosso o una
+  scarpata accanto all'asfalto. Mizzole: 12 buche in 8 tratti (548 m), 92,4 % del profilo
+  identico, quota spostata al massimo di 0,63 m, salite e pendenze su 100 m invariate. Una
+  levigatura uniforme è stata provata e scartata perché ammorbidiva anche le pendenze vere.
+
 ### Aggiunto
 - Pubblicazione: manuale in italiano (`docs/manuale/`, 11 capitoli), `ATTRIBUZIONI.md`,
   rilascio pronto da installare (`release/`, `scripts/make_release.py`, `.blend` ripulito dai

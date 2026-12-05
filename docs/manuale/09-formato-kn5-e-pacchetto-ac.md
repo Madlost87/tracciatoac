@@ -59,7 +59,7 @@ Letto con il reader del progetto (`inspect`) sulla build del 5 dicembre 2026:
 | Texture | 62, tutte PNG, circa 49,5 MB in totale |
 | Materiali | 67: 50 `ksPerPixel`, 17 `ksPerPixelAT` |
 | Nodi | 228: la radice `actx_mizzole_castagne`, 6 helper `AC_*`, 221 mesh |
-| Vertici / triangoli | 1.040.521 / 472.140 |
+| Vertici / triangoli | 1.040.583 / 472.140 |
 
 Circa metà del file sono texture, l'altra metà vertici (44 byte l'uno) e indici.
 
@@ -331,7 +331,7 @@ golden ([ADR 0008](../decisions/0008-golden-file-testing.md)):
   voluto, annotato nel [CHANGELOG](../../CHANGELOG.md).
 
 La scenografia della build usa generatori casuali con seme fisso. Verificato il 5 dicembre
-2026: tre build complete di Mizzole (una dai dati esterni, due dal solo repository con
+2026, prima della correzione delle buche (che ha portato il KN5 a 98.197.732 byte): tre build complete di Mizzole (una dai dati esterni, due dal solo repository con
 `projects/mizzole-castagne.json`) danno KN5 della **stessa dimensione** (98.195.004 byte),
 con gli stessi nodi, materiali, texture e 472.140 triangoli, ma **hash diversi**: circa 4 KB
 su 98 MB differiscono nell'ultima cifra di alcuni valori in virgola mobile, calcolati da

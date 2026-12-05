@@ -220,6 +220,94 @@ def gaussian_smooth(
     return out, shift
 
 
+def _vertical_curvature(z: list[float], spacing: float, i: int, h: int = 3) -> float:
+    """Change of grade per metre around sample ``i`` (1 / vertical radius), on a 2h chord."""
+    g1 = (z[i] - z[i - h]) / (h * spacing)
+    g2 = (z[i + h] - z[i]) / (h * spacing)
+    return (g2 - g1) / (h * spacing)
+
+
+def _whittaker_pinned(values: list[float], free: list[bool], lam: float) -> list[float]:
+    """Solve ``(W + lam D^T D) z = W y`` with W = 1 on free samples and huge elsewhere.
+
+    D is the second-difference operator, so free stretches get the smoothest curve that
+    stays close to the data, while the pinned samples around them hold quota and grade.
+    Symmetric pentadiagonal system, banded LDL^T, O(n).
+    """
+    n = len(values)
+    w = [1.0 if f else 1e9 for f in free]
+    d0 = list(w)
+    d1 = [0.0] * (n - 1)
+    d2 = [0.0] * (n - 2)
+    for i in range(n - 2):
+        d0[i] += lam
+        d0[i + 1] += 4 * lam
+        d0[i + 2] += lam
+        d1[i] -= 2 * lam
+        d1[i + 1] -= 2 * lam
+        d2[i] += lam
+    diag, a, b = [0.0] * n, [0.0] * n, [0.0] * n
+    for i in range(n):
+        if i >= 2:
+            b[i] = d2[i - 2] / diag[i - 2]
+        if i >= 1:
+            a[i] = (d1[i - 1] - (b[i] * diag[i - 2] * a[i - 1] if i >= 2 else 0.0)) / diag[i - 1]
+        diag[i] = d0[i] - (a[i] ** 2 * diag[i - 1] if i >= 1 else 0.0) - (
+            b[i] ** 2 * diag[i - 2] if i >= 2 else 0.0)
+    v = [0.0] * n
+    for i in range(n):
+        v[i] = w[i] * values[i] - (a[i] * v[i - 1] if i >= 1 else 0.0) - (b[i] * v[i - 2] if i >= 2 else 0.0)
+    z = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        z[i] = v[i] / diag[i] - (a[i + 1] * z[i + 1] if i + 1 < n else 0.0) - (
+            b[i + 2] * z[i + 2] if i + 2 < n else 0.0)
+    return z
+
+
+def repair_bumps(
+    values: list[float], spacing_m: float, min_radius_m: float,
+    margin_m: float = 20.0, cutoff_m: float = 60.0,
+) -> tuple[list[float], list[tuple[float, float]]]:
+    """Remove only the jolts of an elevation profile; every other sample is left untouched.
+
+    A terrain model sampled along a road leaves a few short bumps and dips (a ditch or a
+    bank caught where the mapped line drifts off the asphalt) that a car feels as jolts.
+    Samples whose vertical radius is below ``min_radius_m`` are found, each with
+    ``margin_m`` on both sides, and only those stretches are re-shaped (Whittaker–Henderson,
+    undulations under ``cutoff_m`` flattened) while the samples around them keep their
+    height and grade. The margin grows until no radius below the limit is left (at most
+    12 rounds). Outside the repaired stretches the values are returned exactly as given.
+
+    Returns the profile and the repaired stretches as (first, last) distances in metres.
+    """
+    n = len(values)
+    if min_radius_m <= 0 or n < 8:
+        return list(values), []
+    lam = (cutoff_m / (2 * math.pi * spacing_m)) ** 4
+    free = [False] * n
+    z = list(values)
+    margin = margin_m
+    for _ in range(12):
+        bad = [i for i in range(3, n - 3)
+               if abs(_vertical_curvature(z, spacing_m, i)) > 1 / min_radius_m]
+        if not bad:
+            break
+        reach = round(margin / spacing_m)
+        for i in bad:
+            for j in range(max(2, i - reach), min(n - 2, i + reach + 1)):
+                free[j] = True
+        solved = _whittaker_pinned(values, free, lam)
+        z = [s if f else v for s, f, v in zip(solved, free, values, strict=True)]
+        margin *= 1.3
+    stretches: list[tuple[float, float]] = []
+    for i, f in enumerate(free):
+        if f and (i == 0 or not free[i - 1]):
+            start = i
+        if f and (i == n - 1 or not free[i + 1]):
+            stretches.append((start * spacing_m, i * spacing_m))
+    return z, stretches
+
+
 #: Chord used to measure turn radius: adjacent 2 m samples are too noisy.
 RADIUS_WINDOW_M = 10.0
 

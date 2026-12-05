@@ -41,7 +41,7 @@ Blender 4.5.9 LTS portable.
 | `test_geo_projection.py` | 10 | proiezione Transverse Mercator, valori geodetici di riferimento |
 | `test_geo_osm.py` | 11 | lettura OSM XML/JSON, query Overpass con server finto (nessuna rete) |
 | `test_geo_route.py` | 14 | concatenazione delle way, taglio, inversione, diramazioni |
-| `test_geo_centerline.py` | 12 | linea centrale: lunghezza, estremi, levigatura |
+| `test_geo_centerline.py` | 14 | linea centrale: lunghezza, estremi, levigatura, correzione locale delle buche del profilo |
 | `test_dtm.py` | 5 | griglie DTM ASCII: orientamento, interpolazione, giunzioni tra tessere, NODATA |
 | `test_road_builder.py` | 9 | strada generata: normali, barriere, larghezza, orientamento dello start |
 | `test_road_markings.py` | 9 | segnaletica da rilievo: tratteggi, doppia linea, attraversamenti, coerenza del JSON, atlante dell'arredo |
@@ -116,15 +116,15 @@ fallisce: con l'avviso Ruff attuale (sotto) mypy non viene raggiunto.
 
 | Controllo | Esito il 5/12/2026 | Tempo |
 |---|---|---:|
-| `pytest` senza Blender | **210 passati, 1 saltato** (`test_blender_headless`: Blender non trovato) | 10 s |
-| `pytest` con `ACTX_BLENDER` | **211 passati** | 12,5 s |
+| `pytest` senza Blender | **212 passati, 1 saltato** (`test_blender_headless`: Blender non trovato) | 10 s |
+| `pytest` con `ACTX_BLENDER` | **213 passati** | 12,5 s |
 | Runner Blender (4.5.9 LTS) | **19 PASS, 0 failure(s)** | ~3 s |
 | `ruff check .` | **1 errore**: B007 in [vine_texture.py](../../src/ac_track_exporter/track/vine_texture.py) riga 26, variabile di ciclo `j` non usata | — |
 | `mypy` | **Success: no issues found in 58 source files** | — |
 
 L'avviso Ruff è noto e innocuo (va rinominata la variabile in `_j`); compare in tutti i
 rapporti di prova dal 4 dicembre. I conteggi crescono nel tempo: 172 test il 3 dicembre,
-179/194/201 il 4, 210 + 1 il 5 dicembre.
+179/194/201 il 4, 210 + 1 il 5 dicembre, 212 + 1 dopo la correzione delle buche.
 
 ## 10.5 I file golden
 

@@ -80,7 +80,7 @@ JPG 4k); `textures/polyhaven/` 164 MB; `vegetation/polyhaven/` 248 MB.
   dice `IODL 2.0`, con il link `http://publications.europa.eu/resource/authority/licence/IODL_2_0`,
   e nessun vincolo di accesso pubblico. Quella scheda descrive il quadro d'unione; per le
   tessere vale anche la regola generale del Geoportale (dati IDT-RV sotto IODL 2.0).
-- **Uso**: campionamento delle quote della linea centrale (levigate con σ = 5 m) e del
+- **Uso**: campionamento delle quote della linea centrale (levigate con σ = 5 m; le buche sono corrette solo localmente, vedi [03-architettura.md](03-architettura.md)) e del
   terreno vicino alla strada ([build_real_road.py:86-109](../../scripts/build_real_road.py#L86),
   [dtm.py](../../src/ac_track_exporter/geo/dtm.py), ADR
   [0013](../decisions/0013-offline-terrain-prototype.md)).

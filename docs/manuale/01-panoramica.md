@@ -69,13 +69,13 @@ per rallentare ([ADR 0014](../decisions/0014-real-road-joins-and-event.md),
 | Quota alla partenza / all'arrivo | **88,2 m / 439,5 m** s.l.m. | log di build (`Elevation: 88.2 -> 439.5 m`) |
 | Quota minima / massima | 86,0 m / 441,7 m | riepilogo di build |
 | Dislivello partenza–arrivo | ~351 m | differenza delle due quote |
-| Pendenze massime (brevi tratti) | +20,9 % / −24,8 % | riepilogo di build; quote DTM levigate, da confermare alla guida |
+| Pendenze massime (brevi tratti) | +20,9 % / −17,3 % | riepilogo di build, misurate su 2 m; su 100 m +17,3 % / −9,9 %. Le 12 buche del LiDAR sono corrette solo dove stanno ([03-architettura.md](03-architettura.md)) |
 | Larghezza dell'asfalto | 4,2–9,75 m (stima ×1,5, vedi limiti) | riepilogo di build, `scripts/build_real_road.py` |
 | Triangoli nel KN5 | **472.140** | [rapporto del 5 dicembre](../test-reports/2026-12-04-surfaces-olives-walls.md) |
-| Dimensione del KN5 | **98.195.004 byte** (~98 MB; texture PNG incorporate) | build di rilascio |
+| Dimensione del KN5 | **98.197.732 byte** (~98 MB; texture PNG incorporate) | build di rilascio |
 | Progetto Blender | 212 oggetti, 206 mesh, 68 materiali, 62 immagini incorporate (64 nella build locale, 2 orfane) | `.blend` di rilascio |
 | Rilievo Street View | 15 tratti di guardrail, 35 tratti di recinzione, 74 elementi di arredo, 52 tratti di segnaletica orizzontale | righe dei JSON in `assets/mizzole-*-streetview.json` |
-| Test automatici | 210 passati, 1 saltato | pytest |
+| Test automatici | 212 passati, 1 saltato | pytest |
 
 Per la segnaletica il conteggio è la somma delle liste del file
 `assets/mizzole-markings-streetview.json`: 35 tratti di mezzeria, 10 di bordo sinistro, 4

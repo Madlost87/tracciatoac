@@ -9,6 +9,7 @@ from ac_track_exporter.geo.centerline import (
     CenterlineError,
     centerline_from_route,
     gaussian_smooth,
+    repair_bumps,
     resample,
     turn_radii,
 )
@@ -99,3 +100,34 @@ def test_flat_warning(route):
     rep = Report()
     centerline_from_route(route, report=rep)
     assert "CL_FLAT" in rep.codes()
+
+
+def _hill_with_dip(n: int = 1500, spacing: float = 2.0) -> list[float]:
+    # 3 km climbing hill (radius ~4.5 km) with one 0.5 m, 14 m long dip at 1500 m.
+    out = []
+    for i in range(n):
+        x = i * spacing
+        out.append(0.06 * x + 30.0 * math.sin(2 * math.pi * x / 3000.0))
+        if abs(x - 1500.0) < 7.0:
+            out[-1] -= 0.5 * math.cos(math.pi * (x - 1500.0) / 14.0) ** 2
+    return out
+
+
+def test_repair_bumps_fixes_only_the_jolt():
+    profile = _hill_with_dip()
+    fixed, stretches = repair_bumps(profile, 2.0, 100.0)
+    assert len(stretches) == 1
+    a, b = stretches[0]
+    assert a < 1500.0 < b and b - a < 120.0
+    untouched = [i for i in range(len(profile)) if not a <= i * 2.0 <= b]
+    assert all(fixed[i] == profile[i] for i in untouched)  # bit for bit
+    curv = [abs(fixed[i - 3] - 2 * fixed[i] + fixed[i + 3]) / 36.0 for i in range(3, len(fixed) - 3)]
+    assert 1 / max(curv) >= 100.0
+    assert max(abs(x - y) for x, y in zip(fixed, profile, strict=True)) < 0.6
+
+
+def test_repair_bumps_leaves_smooth_profiles_alone():
+    smooth = [0.08 * 2.0 * i + 20.0 * math.sin(i / 300.0) for i in range(1000)]
+    fixed, stretches = repair_bumps(smooth, 2.0, 100.0)
+    assert stretches == [] and fixed == smooth
+    assert repair_bumps(smooth, 2.0, 0.0) == (smooth, [])
