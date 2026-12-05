@@ -1,0 +1,37 @@
+AC TRACK EXPORTER — MENU WINDOWS
+
+Per giocare il tracciato non serve niente di questo: vedi release/LEGGIMI.md.
+Per ricostruirlo da zero la guida completa è docs/manuale/05-costruire-il-tracciato.md.
+
+Questo file descrive solo il piccolo menu AVVIA.cmd e lo script windows.ps1,
+scorciatoie nate nella prima copia di lavoro su Windows (3 dicembre 2026).
+
+PRIMA VOLTA
+1. Crea l'ambiente Python (.venv) come spiegato nel capitolo 05 del manuale.
+2. Copia windows.local.example.json in windows.local.json e scrivi:
+   - "blender": il percorso di blender.exe (Blender 4.5 LTS);
+   - "blender_user_resources": una cartella per le preferenze di Blender
+     dedicate al progetto;
+   - "tracks_dir": la cartella <cartella AC>\content\tracks.
+   windows.local.json contiene percorsi personali ed è escluso da Git.
+3. Apri AVVIA.cmd con un doppio clic.
+
+COMANDI DA POWERSHELL (dalla cartella del repository)
+.\windows.ps1 Test           pytest, Ruff e mypy
+.\windows.ps1 Demo           ricrea e ispeziona il circuito demo (actx_demo_ring)
+.\windows.ps1 Osm            ricrea la strada sintetica di prova, senza rete
+.\windows.ps1 Scene          ricrea la scena Blender della demo
+.\windows.ps1 Addon          costruisce lo ZIP dell'add-on Blender in dist/
+.\windows.ps1 Plan           mostra il piano di copia della demo nel gioco (non copia nulla)
+.\windows.ps1 Blender        apre la scena demo in Blender
+.\windows.ps1 BuildRealRoad  costruisce Mizzole - Castagnè da projects/mizzole-castagne.json
+.\windows.ps1 RealRoad       apre build/mizzole-castagne/actx_mizzole_castagne.blend
+
+FILE GENERATI (tutti in build/ o dist/, esclusi da Git)
+build/actx_demo_ring/               circuito demo KN5
+build/actx_synthetic_road/          strada sintetica di prova, circa 994 m
+build/mizzole-castagne/             tracciato Mizzole - Castagnè e il suo .blend
+dist/                               add-on installabile per Blender
+
+L'installazione vera in Assetto Corsa si fa con il comando install della CLI,
+prima in prova e poi con --apply, a gioco chiuso: vedi il capitolo 05.

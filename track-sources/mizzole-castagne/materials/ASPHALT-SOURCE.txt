@@ -1,0 +1,5 @@
+Asphalt 02 — Rob Tuytel / Poly Haven — CC0
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/license
+Original diffuse JPG resized to 1024 px and converted to PNG in Blender.
+The local track build maps it continuously at 3 metres per tile.

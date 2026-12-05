@@ -1,0 +1,34 @@
+{
+  "source": "Street View, giro del 5 dicembre 2026 ogni 50 m (apr 2026, con tratti feb 2023 / ago 2023 / apr 2023). Note: docs/references/street-view-full-route.md",
+  "line_width_m": 0.12,
+  "edge_inset_m": 0.15,
+  "centre": [
+    [150, 200, "dash"], [200, 300, "solid"], [300, 480, "dash"], [480, 520, "solid"], [520, 540, "dash"],
+    [540, 610, "double"], [610, 685, "dash"], [685, 760, "solid"], [760, 790, "dash"], [790, 990, "double"],
+    [990, 1080, "solid"], [1080, 1190, "dash"], [1190, 1370, "solid"], [1370, 1480, "dash"],
+    [1480, 1580, "solid"], [1580, 1725, "dash"], [1725, 1830, "solid"], [1830, 1880, "double"],
+    [1880, 2030, "dash"], [2030, 2070, "double"], [2070, 2180, "dash"], [2180, 2280, "solid"],
+    [2280, 2330, "dash"], [2330, 2430, "double"], [2430, 2530, "dash"], [2530, 2630, "solid"],
+    [2780, 2830, "dash"], [2830, 2865, "double"], [2865, 2930, "dash"], [2930, 2980, "double"],
+    [2980, 3060, "solid"],
+    [5080, 5345, "dash"], [5535, 5600, "short_dash"],
+    [6950, 7060, "solid"], [7070, 7140, "short_dash"]
+  ],
+  "edge_left": [
+    [152, 940, "solid"], [940, 965, "dash"], [965, 1020, "solid"], [1020, 1042, "dash"], [1042, 1600, "solid"],
+    [1600, 1620, "dash"], [1620, 3060, "solid"],
+    [5000, 5315, "solid"], [5315, 5345, "dash"], [5345, 7140, "solid"]
+  ],
+  "edge_right": [
+    [152, 1040, "solid"], [1040, 1065, "dash"], [1065, 3060, "solid"],
+    [4950, 7250, "solid"]
+  ],
+  "crossings": [
+    {"station_m": 1122, "length_m": 3.0, "reference": "apr 2026 a 1100: strisce pedonali vicino alle case"},
+    {"station_m": 7326, "length_m": 3.0, "reference": "apr 2026 a 7300: cartello e strisce pedonali"}
+  ],
+  "transverse_bars": [
+    {"start_m": 6904, "spacing_m": [4.0, 3.5, 3.0, 2.5], "depth_m": 0.5,
+     "reference": "apr 2026 a 6900: bande bianche trasversali prima di Castagne"}
+  ]
+}

@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ac-track-exporter"
+version = "0.1.0.dev0"
+description = "Blender -> Assetto Corsa track exporter: native KN5 writer, validator and track package builder (experimental)"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+# Runtime has NO third-party dependencies on purpose: the same code runs
+# inside Blender's bundled Python (docs/decisions/0003-pure-writer-separation.md).
+dependencies = []
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.4", "mypy>=1.8"]
+
+[project.scripts]
+ac-track-exporter = "ac_track_exporter.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ac_track_exporter = ["blender_manifest.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
+pythonpath = ["src"]
+addopts = "-ra"
+markers = [
+  "blender: needs a Blender executable (skipped when not found)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE"]
+# BLE: forbids blind `except Exception` (project rule: no generic try/except).
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src/ac_track_exporter"]
+
+[[tool.mypy.overrides]]
+module = ["bpy", "bpy.*", "mathutils", "bmesh"]
+ignore_missing_imports = true
+
+# The add-on layer is bpy-typed dynamically (PropertyGroup annotations are
+# function calls); it is covered by the Blender integration test instead.
+[[tool.mypy.overrides]]
+module = ["ac_track_exporter.addon", "ac_track_exporter.addon.*"]
+ignore_errors = true

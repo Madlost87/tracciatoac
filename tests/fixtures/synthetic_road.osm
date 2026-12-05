@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC test data invented for ac_track_exporter tests. Not real OpenStreetMap data. -->
+<osm version="0.6" generator="ac_track_exporter test fixture">
+  <node id="1000" lat="45.0000000" lon="9.0000000"/>
+  <node id="1001" lat="45.0008998" lon="9.0000000"/>
+  <node id="1002" lat="45.0017997" lon="9.0000000"/>
+  <node id="1003" lat="45.0026995" lon="9.0000000"/>
+  <node id="1004" lat="45.0035993" lon="9.0000000"/>
+  <node id="1101" lat="45.0037391" lon="9.0000259"/>
+  <node id="1102" lat="45.0038693" lon="9.0001020"/>
+  <node id="1103" lat="45.0039811" lon="9.0002229"/>
+  <node id="1104" lat="45.0040669" lon="9.0003805"/>
+  <node id="1105" lat="45.0041208" lon="9.0005640"/>
+  <node id="1106" lat="45.0041392" lon="9.0007610"/>
+  <node id="1201" lat="45.0041392" lon="9.0020292"/>
+  <node id="1202" lat="45.0041392" lon="9.0032975"/>
+  <node id="1203" lat="45.0041392" lon="9.0045658"/>
+  <node id="1204" lat="45.0041392" lon="9.0058341"/>
+  <node id="1205" lat="45.0041392" lon="9.0071024"/>
+  <node id="1300" lat="45.0017997" lon="8.9987317"/>
+  <node id="2000" lat="45.0000000" lon="9.0126828"/>
+  <node id="2001" lat="45.0000000" lon="9.0164876"/>
+  <node id="2002" lat="45.0017997" lon="9.0164876"/>
+  <node id="2003" lat="45.0017997" lon="9.0126828"/>
+  <way id="101">
+    <nd ref="1000"/>
+    <nd ref="1001"/>
+    <nd ref="1002"/>
+    <nd ref="1003"/>
+    <nd ref="1004"/>
+    <tag k="highway" v="secondary"/>
+    <tag k="name" v="Via di Prova"/>
+  </way>
+  <way id="102">
+    <nd ref="1106"/>
+    <nd ref="1105"/>
+    <nd ref="1104"/>
+    <nd ref="1103"/>
+    <nd ref="1102"/>
+    <nd ref="1101"/>
+    <nd ref="1004"/>
+    <tag k="highway" v="secondary"/>
+    <tag k="name" v="Via di Prova"/>
+    <tag k="width" v="7"/>
+  </way>
+  <way id="103">
+    <nd ref="1106"/>
+    <nd ref="1201"/>
+    <nd ref="1202"/>
+    <nd ref="1203"/>
+    <nd ref="1204"/>
+    <nd ref="1205"/>
+    <tag k="highway" v="secondary"/>
+    <tag k="name" v="Via di Prova"/>
+    <tag k="lanes" v="2"/>
+  </way>
+  <way id="104">
+    <nd ref="1002"/>
+    <nd ref="1300"/>
+    <tag k="highway" v="residential"/>
+  </way>
+  <way id="200">
+    <nd ref="2000"/>
+    <nd ref="2001"/>
+    <nd ref="2002"/>
+    <nd ref="2003"/>
+    <nd ref="2000"/>
+    <tag k="highway" v="service"/>
+    <tag k="name" v="Anello di Prova"/>
+  </way>
+</osm>

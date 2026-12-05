@@ -1,0 +1,115 @@
+REPLICA DELL'AMBIENTE LINUX SU WINDOWS — 3 dicembre 2026
+
+Scopo
+Ricreare su questo PC quanto riproducibile dall'archivio actraks.zip:
+ambiente di sviluppo, verifiche, add-on Blender, esempi e installazione demo.
+
+Conservazione degli originali
+I 101 file presenti nello ZIP sono stati confrontati byte per byte con
+la copia Windows al termine delle operazioni: nessuna differenza.
+Non sono stati eseguiti commit o push. Non è stata inventata una cronologia Git.
+Non è stato modificato il codice dell'exporter per ottenere il risultato.
+Le aggiunte sono i comandi Windows, la configurazione locale, il file con
+versioni delle dipendenze, la preparazione delle scene e questo resoconto.
+
+Ambiente rilevato/preparato
+- Windows 10 Pro 22H2, build 19045.6466.
+- Python 3.12.14 già presente nel runtime locale di Codex, riusato come base
+  di un ambiente virtuale .venv dedicato al progetto.
+- Pacchetto ac-track-exporter 0.1.0.dev0 installato in modalità editable.
+- pytest 9.2.0, Ruff 0.17.6, mypy 2.4.1.
+- Dipendenze effettive registrate in requirements-windows.txt.
+- Blender 4.5.9 LTS portatile, hash di build 8bf95cbd38d1.
+  Archivio ufficiale:
+  https://download.blender.org/release/Blender4.5/blender-4.5.9-windows-x64.zip
+  SHA256 confrontato con il file ufficiale blender-4.5.9.sha256:
+  41da973b9bf95bb312cbeff4d1982feb13259b43c821686b9bafea4dfe5477cf
+- Preferenze ed estensioni Blender isolate nella cartella tools/blender-user.
+- Blender 2.92 già installato non è stato sostituito.
+- Assetto Corsa rilevato nella libreria Steam sul disco E, build Steam 14923034.
+- Content Manager rilevato, versione file 0.8.2731.39678.
+- ksEditor SDK presente, versione file 1.0.0.0.
+- I percorsi personali sono in windows.local.json e nei .blend generati
+  dentro build, esclusi dal controllo versione tramite le regole del progetto.
+
+Verifiche eseguite
+1. Verifica Python senza Blender: 171 passed, 1 deselected.
+2. Verifica integrazione Blender: 1 passed, 171 deselected.
+3. Esecuzione completa tramite windows.ps1 Test dopo installazione dell'add-on:
+   172 passed in 8.50s, nessun test saltato.
+4. Ruff: All checks passed!
+5. mypy: Success: no issues found in 36 source files.
+6. Demo Python: generata e riletta correttamente, 0 errori e 0 warning.
+   KN5 v5, 41.327 byte, 10 nodi, 4 mesh, 582 vertici, 290 triangoli.
+   SHA256 identico al golden Linux incluso nello ZIP:
+   266d4a99b7da5e8a2a5281fe7289231517641fc7c22ab4fb7b9571ac4b7276a8
+7. Hash di tutti i file del manifest demo: corrispondenti.
+8. Export e inspect in un percorso contenente spazi: riusciti.
+9. Demo, osm-centerline e road con output console forzato cp1252:
+   completati senza UnicodeEncodeError. La cattura dei caratteri può risultare
+   diversa se letta come UTF-8; il menu imposta PYTHONUTF8=1.
+   osm-fetch non è stato eseguito su dati reali; il relativo test usa un server finto.
+10. surfaces.ini e ui_track.json generati su Windows: LF, zero sequenze CRLF.
+    L'accettazione effettiva da parte del gioco resta da provare.
+11. Pipeline OSM offline su fixture sintetica: strada di circa 994 m,
+    498 campioni, larghezza 7 m, smoothing 6 m.
+    Warning previsti: larghezze OSM differenti, strada piatta e tempi A→B non verificati.
+12. Costruzione e validazione del pacchetto extension Blender: riuscite.
+13. Installazione extension user_default e abilitazione nelle preferenze dedicate:
+    riuscite; validate ed export provati usando l'extension installata.
+14. Scene demo e strada sintetica create, salvate, riaperte e validate.
+    Percorsi di output, backup e circuito AC già configurati nelle scene.
+15. Export headless della scena demo con ac_track.json: riuscito.
+16. Installazione del pacchetto demo in content/tracks/actx_demo_ring:
+    eseguita dopo conferma dell'utente, senza sostituire cartelle preesistenti.
+    Tutti gli hash dei file installati corrispondono al manifest.
+
+Log
+build/windows-report/windows-checks.txt contiene il controllo finale completo.
+build/windows-report/pytest-python.txt e pytest-blender.txt contengono le prove separate.
+build/windows-report/scene.txt contiene la rigenerazione e configurazione della demo.
+
+Osservazioni Blender
+Durante alcune chiusure di Blender con l'extension caricata viene emesso
+"Not freed memory blocks: 315" per circa 0,023 MB, pur con exit code 0.
+Non sono stati rilevati errori di validazione, salvataggio o export collegati.
+L'avviso resta da investigare; non è stato corretto alterando l'exporter.
+
+Ricognizione SDK in sola lettura
+L'SDK locale contiene audio, editor e dev. Sono presenti ksEditor e la pipeline
+FBX, documentazione car_pipeline_2.0rev, template e strumenti accessori.
+Il confronto con system/data/surfaces.ini del gioco evidenzia default differenti:
+- ROAD: grip del progetto 0,98, riferimento locale 1,00.
+- GRASS: grip uguale 0,60; differiscono damping, sporco, effetto e vibrazioni.
+- KERB: grip 0,93 contro 0,92; differiscono effetto, ondulazione e vibrazioni.
+- SAND: grip 0,60 contro 0,80 e damping 0,20 contro 0,10;
+  differiscono anche sporco, ondulazione e vibrazioni.
+I default del progetto restano quelli originali, ancora da tarare in gioco.
+Nessun file Kunos o SDK è stato copiato nella repository.
+Non è stato eseguito il confronto della stessa scena esportata da ksEditor.
+
+Uso
+Aprire AVVIA.cmd con doppio clic e scegliere "Apri il circuito demo in Blender".
+Nel pannello laterale (N), scheda AC Track, sono disponibili Validate Track,
+Export KN5 e Install/Test in Assetto Corsa.
+La strada sintetica si apre da build/actx_synthetic_road.blend nel Blender
+portatile usando lo stesso ambiente dedicato; non è stata installata nel gioco.
+Il menu mostra il piano dell'installer; non applica nuove installazioni.
+
+Verifiche ancora pendenti
+- Avvio Practice in Assetto Corsa, presenza in launcher/Content Manager.
+- Spawn e orientamento, UV, winding, grip e collisioni, cronometraggio e Hotlap.
+- Confronto con CSP disattivato/attivato e lettura dei log dopo la sessione.
+- Comportamento di file e cartelle bloccati da AC o Content Manager.
+- Confronto con KN5 prodotto da ksEditor dalla stessa scena originale.
+La sola installazione non dimostra che il circuito sia compatibile in gioco.
+
+Materiali non presenti nel trasferimento
+L'archivio non contiene scene personali .blend, tracce GPX, file OSM di una
+strada reale, dati DTM o cronologia Git. Questi materiali non possono essere
+ricostruiti dallo ZIP. La strada preparata usa soltanto dati sintetici dei test.
+
+Prossimo passo pratico
+In Content Manager selezionare ACTX Demo Ring e avviare Practice con un'auto
+di base. Seguire la checklist in docs/testing-strategy.md e registrare gli esiti.
+La replica dell'ambiente e degli esempi è completata; la verifica alla guida è pendente.

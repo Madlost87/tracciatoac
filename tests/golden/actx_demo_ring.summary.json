@@ -1,0 +1,53 @@
+{
+  "materials": [
+    "mat_grass",
+    "mat_road",
+    "mat_wall"
+  ],
+  "mesh_count": 4,
+  "meshes": {
+    "1GRASS_ground": {
+      "material": 0,
+      "triangles": 2,
+      "vertices": 4
+    },
+    "1ROAD_main": {
+      "material": 1,
+      "triangles": 96,
+      "vertices": 194
+    },
+    "1WALL_outer": {
+      "material": 2,
+      "triangles": 96,
+      "vertices": 192
+    },
+    "2WALL_inner": {
+      "material": 2,
+      "triangles": 96,
+      "vertices": 192
+    }
+  },
+  "node_count": 10,
+  "sha256": "266d4a99b7da5e8a2a5281fe7289231517641fc7c22ab4fb7b9571ac4b7276a8",
+  "size_bytes": 41327,
+  "textures": [
+    "grass.png",
+    "road.png",
+    "wall.png"
+  ],
+  "tree": [
+    "dummy actx_demo_ring",
+    "  mesh 1ROAD_main",
+    "  mesh 1GRASS_ground",
+    "  mesh 1WALL_outer",
+    "  mesh 2WALL_inner",
+    "  dummy AC_START_0",
+    "  dummy AC_PIT_0",
+    "  dummy AC_HOTLAP_START_0",
+    "  dummy AC_TIME_0_L",
+    "  dummy AC_TIME_0_R"
+  ],
+  "triangle_count": 290,
+  "version": 5,
+  "vertex_count": 582
+}

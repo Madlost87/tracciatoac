@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Blender
+*.blend1
+*.blend@
+
+# Export output and backups (never commit generated tracks or AC paths)
+ac_export/
+ac_backups/
+out/
+/--background/
+# The published track lives only as release/*.zip (see release/LEGGIMI.md).
+
+# NEVER commit Kunos / third-party content. Golden KN5 files under
+# tests/golden/ are project-generated and explicitly allowed.
+*.kn5
+!tests/golden/*.kn5
+*.dds
+*.fbx
+*.fbx.ini
+*.acd
+*.ai
+
+# Real-world geodata of users' roads (private location data, ODbL obligations).
+# Synthetic test fixtures are explicitly allowed.
+*.osm
+*.osm.json
+*.osm.pbf
+*.gpx
+*.centerline.json
+!tests/fixtures/*.osm
+
+# Local configuration that may contain personal absolute paths
+*.local.json
+.env
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

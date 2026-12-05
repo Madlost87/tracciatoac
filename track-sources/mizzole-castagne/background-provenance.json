@@ -1,0 +1,9 @@
+{
+  "source": "Regione del Veneto DTM25",
+  "source_crs": "EPSG:3003",
+  "target_crs": "EPSG:7795 (E-N)",
+  "source_cell_m": 25,
+  "resampled_cell_m": 20,
+  "operation": "Inverse of Italy zone 12 + RDN2008 to ETRS89 (1) + Inverse of Monte Mario to ETRS89 (1) + Italy zone 1",
+  "purpose": "background terrain only; road elevations remain LIDAR 5m"
+}

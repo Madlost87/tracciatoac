@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "track": {
+    "slug": "fixture_ring",
+    "name": "Fixture Ring",
+    "author": "ac_track_exporter contributors",
+    "length_m": 377,
+    "pitboxes": 1,
+    "tags": ["circuit", "test"]
+  },
+  "surfaces": {
+    "ROAD": {"friction": 0.97},
+    "GRVALID": {"friction": 0.7, "damping": 0.1, "is_valid_track": true}
+  },
+  "materials": {
+    "mat_road": {"shader": "ksPerPixel", "properties": {"ksDiffuse": 0.5, "ksEmissive": [0, 0, 0]}}
+  }
+}

@@ -1,0 +1,12 @@
+# Blender 4.2+ extension manifest. See docs/decisions/0009-blender-versions.md.
+schema_version = "1.0.0"
+
+id = "ac_track_exporter"
+version = "0.1.0"
+name = "AC Track Exporter (KN5)"
+tagline = "Validate and export circuits to Assetto Corsa KN5 (experimental)"
+maintainer = "ac_track_exporter contributors"
+type = "add-on"
+license = ["SPDX:GPL-3.0-or-later"]
+blender_version_min = "4.2.0"
+permissions = { files = "Write KN5 and track folders to user-chosen directories" }

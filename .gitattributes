@@ -1,0 +1,19 @@
+# Text files are stored with LF; Windows checkouts may convert them.
+* text=auto
+
+# Binary content: never convert line endings, never diff.
+*.zip   binary
+*.blend binary
+*.kn5   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.dds   binary
+*.exr   binary
+
+# Elevation grids (ESRI ASCII) and geodata: keep byte-identical so hashes and
+# provenance notes stay valid on every platform.
+*.asc     -text
+*.geojson -text
+track-sources/**/*.json -text
+track-sources/**/*.xml  -text
