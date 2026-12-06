@@ -201,6 +201,8 @@ La build riceve un solo argomento: un piccolo file JSON. Quello d'esempio è
 | `output_dir` | sì | dove scrivere i risultati (creata se manca) |
 | `slug` | sì | nome della cartella del tracciato e del KN5; solo minuscole, cifre e `_`, massimo 63 caratteri ([package.py:35](../../src/ac_track_exporter/track/package.py)). Con il valore `actx_mizzole_castagne` la build aggiunge anche le luci e il file CSP (vedi sotto) |
 | `name` | sì | nome mostrato nel gioco (`ui_track.json`) |
+| `bump_min_radius_m` | no | soglia (m, predefinita 100) sotto cui `repair_bumps` corregge le buche del profilo; vedi [06](06-replicare-un-altro-tracciato.md) §3 |
+| `continuous_grade_m` | no | lista di tratti `[da, a]` in metri dalla partenza da trasformare in **una** salita o discesa continua; si compila con la procedura del paragrafo 15 |
 | `tracks_dir` | no | percorso di `content\tracks`; viene solo scritto nelle impostazioni dell'add-on dentro il `.blend` ([riga 444](../../scripts/build_real_road.py)). Se manca resta vuoto: nessun problema |
 
 Dettagli verificati nel codice:
@@ -556,6 +558,82 @@ Questo capitolo non dipende da nessuno di questi file.
 | `PermissionError` / `[WinError 32]` durante `install --apply` | Assetto Corsa o Content Manager hanno il KN5 aperto | chiudili (`Get-Process acs`) e ripeti |
 | `git push` rifiutato: `File ... exceeds GitHub's file size limit of 100.00 MB` | stai versionando un KN5 o uno zip troppo grande | rimuovilo dal commit; pubblica gli zip come GitHub Release o con Git LFS (paragrafo 12) |
 | il risultato è molto più "spoglio" del previsto, senza errori | mancano file in `assets/` (vegetazione, recinzioni, texture) | le fasi relative vengono saltate in silenzio: controlla le statistiche nel riepilogo (es. `"vegetation": {"skipped": "assets/vegetation missing"}`) |
+
+## 15. Correggere in gioco le "dune" di una salita o di una discesa
+
+Il DTM a 5 m può lasciare nel profilo onde di pendenza lunghe 30–40 m: in salita la pendenza
+passa per esempio da 2 % a 9 % e di nuovo a 3 %, mentre la strada vera sale regolare. In
+gioco si sentono come dune. Sono troppo larghe per `repair_bumps` (che corregge solo i
+raggi verticali sotto 100 m) e non vanno tolte levigando tutto il profilo, perché
+cambierebbero anche le pendenze vere. Si correggono **tratto per tratto**, solo dove chi
+guida le sente, seguendo sempre lo stesso giro.
+
+### 15.1 In gioco: due screenshot da fermo
+
+1. Pratica: guida fino a **dove iniziano le dune**, **fermati** e premi **F8**.
+2. Prosegui fino a **dove finiscono**, **fermati** e premi di nuovo **F8**.
+3. Esci dalla sessione: il replay temporaneo viene salvato all'uscita.
+
+Il verso non conta: in discesa il primo screenshot è in alto e il secondo in basso, e il
+tratto diventa una discesa continua. Fermarsi serve allo script per verificare che l'ora
+dello screenshot corrisponda davvero a quel punto del replay.
+
+### 15.2 Trovare i metri dal replay
+
+```powershell
+.venv\Scripts\python.exe scripts\locate_screenshots.py --last 2
+```
+
+[locate_screenshots.py](../../scripts/locate_screenshots.py) legge l'ultimo replay in
+`Documenti\Assetto Corsa\replay\temp` e gli ultimi due screenshot in `screens\`, e stampa la
+progressiva (metri dalla partenza) di ciascuno e la riga da copiare nel file di progetto:
+
+```text
+...-9-44-8.jpg: 09:44:08 -> 510 m from the start, height 2.2 m  (car stopped)
+...-9-44-29.jpg: 09:44:29 -> 664 m from the start, height 9.8 m  (car stopped)
+
+project file: "continuous_grade_m": [[510, 664]]  (climb as driven)
+```
+
+Se compare `car MOVING`, l'ora non corrisponde: rifai gli screenshot da fermo. Per indicare
+file precisi: `scripts\locate_screenshots.py --replay <file.acreplay> <shot1.jpg> <shot2.jpg>`.
+
+Come funziona: il replay (formato `.acreplay` v16, non documentato da Kunos) registra 30
+posizioni al secondo. Lo script trova i record riconoscendo le posizioni che cadono sulla
+linea centrale, e allinea i fotogrammi all'orologio con l'ora di salvataggio scritta nel
+nome del replay. Usa la linea centrale `build\<strada>\*.centerline.json`, che deve essere
+quella della versione installata.
+
+### 15.3 Controllare il profilo prima di correggere
+
+Conviene guardare la pendenza ogni 2 m nel tratto (dalla linea centrale). Le dune si
+riconoscono perché la pendenza oscilla avanti e indietro ogni 30–40 m; in un tornante,
+invece, cambia davvero e una volta sola. A Mizzole, tra 510 e 664 m, la pendenza andava
+3,4 → 2,1 → 5,3 → 1,8 → 7,5 → 3,3 → 9,3 → 5,6 → 8,4 %.
+
+### 15.4 Correggere, ricostruire, installare
+
+1. Aggiungi il tratto al file di progetto; più tratti si mettono in fila:
+
+   ```json
+   "continuous_grade_m": [[510, 664], [2120, 2200]]
+   ```
+
+2. Ricostruisci (paragrafo 8). Nel log compare `Continuous-grade stretches: [...]` e la
+   linea centrale riporta la lista nel campo `continuous_grade_m`.
+3. Installa con prova a secco, backup e controllo dell'hash (paragrafo 11).
+4. Riprova il tratto in gioco.
+
+Che cosa fa la correzione
+([centerline.py, `continuous_grade`](../../src/ac_track_exporter/geo/centerline.py)): dentro
+il tratto il profilo diventa una sola curva cubica (Hermite) che **mantiene quota e
+pendenza ai due estremi**, così l'attacco e l'uscita non cambiano; fuori dal tratto il
+profilo resta identico al bit. È applicata dopo `repair_bumps`. A Mizzole, su 510–664 m,
+la pendenza ora sale da 3,5 % a 5,5 % e torna a 4,9 %; la quota si sposta al massimo di
+circa 1 m a metà tratto.
+
+Per tornare indietro basta togliere il tratto dalla lista e ricostruire, oppure reinstallare
+il backup (paragrafo 11.5).
 
 Prossimi passi: per guidare e valutare il risultato vedi
 [10-verifica-e-qualita.md](10-verifica-e-qualita.md); per modificare la scena in Blender

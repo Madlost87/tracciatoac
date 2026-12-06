@@ -248,6 +248,9 @@ Il tracciato è provato dall'autore in **VR**, con **Custom Shaders Patch 0.2.7*
 | giusta | giusta | diverso | **gioco**: CSP (`ext_config.ini`, RainFX, nebbia), shader, mipmap, distanza di vista |
 
 7. **Correzione** nel codice o nei JSON, nuovo test se possibile, ricostruzione, nuovo giro.
+   Per le **dune** di una salita o discesa (pendenza che ondeggia ogni 30–40 m) la procedura
+   è fissa: screenshot da fermo all'inizio e alla fine, `scripts\locate_screenshots.py`,
+   tratto in `continuous_grade_m` ([05](05-costruire-il-tracciato.md) §15).
 8. **Rapporto** in [docs/test-reports/](../test-reports/), con data, versioni, esito e backup.
 
 ## 10.9 Checklist prima di installare

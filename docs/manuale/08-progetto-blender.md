@@ -116,7 +116,7 @@ Dettagli sul formato: [09-formato-kn5-e-pacchetto-ac.md](09-formato-kn5-e-pacche
 
 | Famiglia | Oggetti | Triangoli | Cos'è | Superficie in `surfaces.ini` |
 |---|---:|---:|---|---|
-| `1ROAD` | 1 | 7 400 | `1ROAD_main`, la carreggiata; 5 materiali di asfalto per zona | `ROAD` 0,98 |
+| `1ROAD` | 1 | 32 800 | `1ROAD_main`, la carreggiata: griglia di 4 quad per sezione, sezioni ogni 2 m e più fitte (fino a 8 ogni 2 m) nei tornanti; 5 materiali di asfalto per zona | `ROAD` 0,98 |
 | `1VERGE` | 1 | 7 400 | `1VERGE_L`, banchina sinistra di 0,6 m | `VERGE` 0,88 |
 | `2VERGE` | 1 | 7 400 | `2VERGE_R`, banchina destra | `VERGE` 0,88 |
 | `3GRASS` | 1 | 121 644 | `3GRASS_terrain`, il terreno da DTM con 8 materiali (prati, sfondi) | `GRASS` 0,74 |

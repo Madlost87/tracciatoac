@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 import pytest
@@ -5,7 +6,7 @@ import pytest
 from ac_track_exporter.core.diagnostics import Report
 from ac_track_exporter.geo.centerline import centerline_from_route
 from ac_track_exporter.geo.osm import load_osm
-from ac_track_exporter.geo.road_builder import RoadOptions, road_metadata, road_scene
+from ac_track_exporter.geo.road_builder import ROAD_COLUMNS, RoadOptions, road_metadata, road_scene
 from ac_track_exporter.geo.route import build_route
 from ac_track_exporter.scenespec import scene_document
 from ac_track_exporter.validation import validate_document
@@ -49,8 +50,38 @@ def test_surfaces_face_up_and_walls_face_road(data):
 def test_road_width_matches(data):
     cl, spec, _, _ = build(data, [101, 102, 103])
     road = next(m for m in spec.meshes if m.name == "1ROAD_main")
-    a, b = road.positions[0], road.positions[1]
+    a, b = road.positions[0], road.positions[ROAD_COLUMNS]
     assert ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 == pytest.approx(cl.width_m)
+
+
+def _rows(road):
+    k = ROAD_COLUMNS + 1
+    return [road.positions[i:i + k] for i in range(0, len(road.positions), k)]
+
+
+def test_road_keeps_outline_heights_and_flat_section(data):
+    cl, spec, _, _ = build(data, [101, 102, 103])
+    road = next(m for m in spec.meshes if m.name == "1ROAD_main")
+    verge_l = next(m for m in spec.meshes if m.name == "1GRASS_verge_L")
+    rows = _rows(road)
+    # every centerline section is still a rung, at its own height, flat across
+    by_xy = {(round(r[0][0], 6), round(r[0][1], 6)): r for r in rows}
+    edges = verge_l.positions[1::2]  # inner edge of the left verge = road left edge
+    for p, edge in zip(cl.points, edges, strict=True):
+        row = by_xy[(round(edge[0], 6), round(edge[1], 6))]
+        assert all(v[2] == pytest.approx(p[2], abs=1e-9) for v in row)
+    for row in rows:
+        assert max(v[2] for v in row) - min(v[2] for v in row) < 1e-9
+
+
+def test_hairpin_is_subdivided_and_straights_are_not(data):
+    cl = centerline_from_route(build_route(data, [101, 102, 103]))
+    wide = RoadOptions(widths_m=(20.0,) * len(cl.points))  # edge swings 0.33 m per 2 m on R = 60 m
+    rows = _rows(road_scene(cl, wide).meshes[0])
+    assert len(rows) > len(cl.points)  # the arc gets extra sub-sections
+    straight = rows[:150]  # the first 300 m lie on the 400 m straight
+    gaps = [math.dist(a[2][:2], b[2][:2]) for a, b in zip(straight, straight[1:], strict=False)]
+    assert min(gaps) > 1.9  # no extra rows on the straight (2 m spacing)
 
 
 def test_start_helper_points_along_road(data):
@@ -76,8 +107,9 @@ def test_variable_width_is_applied_at_each_cross_section(data):
     cl = centerline_from_route(build_route(data, [101, 102, 103]))
     widths = tuple(4.0 if i < len(cl.points) // 2 else 6.5 for i in range(len(cl.points)))
     road = road_scene(cl, RoadOptions(widths_m=widths)).meshes[0]
-    for i, width in enumerate(widths):
-        a, b = road.positions[2 * i:2 * i + 2]
+    rows = _rows(road)
+    assert len(rows) == len(widths)  # narrow road on R = 60 m: no sub-sections needed
+    for (a, *_, b), width in zip(rows, widths, strict=True):
         assert ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 == pytest.approx(width)
 
 

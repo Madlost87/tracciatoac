@@ -22,6 +22,7 @@ bootstrap()
 from ac_track_exporter.core.diagnostics import Report  # noqa: E402
 from ac_track_exporter.geo.centerline import (  # noqa: E402
     centerline_from_route,
+    continuous_grade,
     gaussian_smooth,
     repair_bumps,
 )
@@ -114,6 +115,10 @@ def main() -> None:
     elevations, bump_stretches = repair_bumps(elevations, cl.spacing_m, bump_radius)
     print(f"Bumps repaired: {len(bump_stretches)} stretches, "
           f"{sum(b - a for a, b in bump_stretches):.0f} m", flush=True)
+    # Stretches the driver flagged as "dunes" in game: one continuous climb/descent each.
+    climbs = [(float(a), float(b)) for a, b in cfg.get("continuous_grade_m", [])]
+    elevations = continuous_grade(elevations, cl.spacing_m, climbs)
+    print(f"Continuous-grade stretches: {climbs}", flush=True)
     print(f"Elevation: {elevations[0]:.1f} -> {elevations[-1]:.1f} m", flush=True)
     datum = raw[0]
     cl.points = [(x, y, z - datum) for (x, y, _), z in zip(cl.points, elevations, strict=True)]
@@ -122,6 +127,7 @@ def main() -> None:
         "elevation_origin_m": datum, "elevation_smoothing_sigma_m": 5.0,
         "bump_min_radius_m": bump_radius,
         "bumps_repaired_m": [[round(a, 1), round(b, 1)] for a, b in bump_stretches],
+        "continuous_grade_m": [[a, b] for a, b in climbs],
         "attribution": (
             "© OpenStreetMap contributors (ODbL 1.0); "
             "Regione del Veneto – L.R. n. 28/76 – Formazione della Carta Tecnica Regionale (IODL 2.0)"
@@ -298,6 +304,9 @@ def main() -> None:
     asphalt = source / "materials/asphalt_02_diff_1k.png"
     long_asphalt = Path(__file__).resolve().parents[1] / "assets/surfaces/road_provincial.png"
     meshes = spec.meshes
+    # Station of every carriageway face (its v is arc / width_m), for the asphalt zones.
+    road_mesh = next(m for m in meshes if m.name == "1ROAD_main")
+    road_face_stations = [sum(v for _, v in face) / len(face) * cl.width_m for face in road_mesh.face_uvs]
     if long_asphalt.is_file():
         # Road-aligned UVs: u across the carriageway, one texture repeat every 16 m along it
         # (scripts/prepare_surface_textures.py), so no square tiles show on the asphalt.
@@ -342,7 +351,7 @@ def main() -> None:
     from ac_track_exporter.addon.roadside_adapter import place_guardrails
     from ac_track_exporter.addon.surface_adapter import vary_surfaces
 
-    surface_stats = vary_surfaces()
+    surface_stats = vary_surfaces(road_face_stations)
     backdrop_stats = green_backdrop(cl.points, index.nearest)
     roadside_stats = place_guardrails(source, cl.points, widths)
     from ac_track_exporter.addon.roadside_adapter import drystone_walls

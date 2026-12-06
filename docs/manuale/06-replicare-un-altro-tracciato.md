@@ -393,8 +393,9 @@ e un file di progetto, per esempio `projects/mia-strada.json`:
 ```
 
 Regole (dettagli in [05-costruire-il-tracciato.md](05-costruire-il-tracciato.md) §7): percorsi
-relativi alla cartella del file di progetto; `slug` solo minuscole, cifre e `_`; `bump_min_radius_m` (paragrafo 3) e `tracks_dir`
-facoltativo. Prima di pubblicare dati reali nel repository controlla le licenze
+relativi alla cartella del file di progetto; `slug` solo minuscole, cifre e `_`; `bump_min_radius_m` (paragrafo 3), `continuous_grade_m`
+(tratti da rendere salita o discesa continua dopo la prova in gioco, procedura in
+[05-costruire-il-tracciato.md](05-costruire-il-tracciato.md) §15) e `tracks_dir` facoltativi. Prima di pubblicare dati reali nel repository controlla le licenze
 ([04-dati-e-fonti.md](04-dati-e-fonti.md)); per tenerli privati usa una cartella fuori dal
 repository e un file di progetto `*.local.json`.
 

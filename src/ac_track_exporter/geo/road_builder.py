@@ -94,6 +94,67 @@ def _strip(
     return SpecMesh(name, material, pos, faces, uvs)
 
 
+ROAD_COLUMNS = 4  # quads across the carriageway (5 vertices per cross-section)
+MAX_TWIST_STEP_M = 0.25  # max lateral swing of the road edge between two sub-sections
+
+
+def _lerp3(a: Vec3, b: Vec3, t: float) -> Vec3:
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+
+
+def _road_surface(
+    left: list[Vec3],
+    right: list[Vec3],
+    frames: list[tuple[Vec2, Vec2]],
+    halves: list[float],
+    closed: bool,
+    arc: list[float],
+    texel_m: float,
+) -> SpecMesh:
+    """Carriageway as a fine grid that follows the bilinear surface between sections.
+
+    A single quad per 2 m section is non-planar in a curve (its two rungs are not
+    parallel), so its triangle diagonal folds the asphalt: in hairpins the wheels feel
+    a jolt at every section. Here each section is cut into ``ROAD_COLUMNS`` columns and,
+    where the cross-section turns, into enough sub-sections that the road edge swings
+    by at most ``MAX_TWIST_STEP_M``. The sub-vertices lie on the straight edges and the
+    straight rungs of the original strip, so the outline (shared with the verges), the
+    heights at every section and the flat cross-section are unchanged.
+    """
+    n = len(left)
+    segs = n if closed else n - 1
+    rows: list[tuple[Vec3, Vec3, float]] = []  # (left, right, arc) of every rung, in order
+    for i in range(segs):
+        j = (i + 1) % n
+        a0 = math.atan2(frames[i][0][1], frames[i][0][0])
+        a1 = math.atan2(frames[j][0][1], frames[j][0][0])
+        turn = abs((a1 - a0 + math.pi) % math.tau - math.pi)
+        steps = max(1, min(8, math.ceil(turn * max(halves[i], halves[j]) / MAX_TWIST_STEP_M)))
+        s1 = arc[i] + math.dist(left[i][:2], left[j][:2]) if closed and j == 0 else arc[j]
+        for k in range(steps):
+            t = k / steps
+            rows.append((_lerp3(left[i], left[j], t), _lerp3(right[i], right[j], t), arc[i] + (s1 - arc[i]) * t))
+    if not closed:
+        rows.append((left[-1], right[-1], arc[-1]))
+    cols = ROAD_COLUMNS
+    pos: list[Vec3] = []
+    for lft, rgt, _ in rows:
+        pos.extend(_lerp3(lft, rgt, c / cols) for c in range(cols + 1))
+    faces: list[tuple[int, ...]] = []
+    uvs: list[tuple[Vec2, ...]] = []
+    nrows = len(rows)
+    for r in range(nrows if closed else nrows - 1):
+        q = (r + 1) % nrows
+        v0 = rows[r][2] / texel_m
+        v1 = (rows[r][2] + math.dist(rows[r][0][:2], rows[q][0][:2]) if closed and q == 0 else rows[q][2]) / texel_m
+        for c in range(cols):
+            a, b = r * (cols + 1) + c, q * (cols + 1) + c
+            u0, u1 = c / cols, (c + 1) / cols
+            faces.append((a, a + 1, b + 1, b))  # left -> right, then forward: normal up
+            uvs.append(((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+    return SpecMesh("1ROAD_main", "mat_road", pos, faces, uvs)
+
+
 def _wall(name: str, base: list[Vec3], closed: bool, arc: list[float], height: float, faces_right: bool) -> SpecMesh:
     """Vertical strip on ``base``; its front faces the right (``faces_right``) or the left."""
     n = len(base)
@@ -154,7 +215,7 @@ def road_scene(cl: Centerline, options: RoadOptions | None = None, report: Repor
         for p, f, h in zip(pts, frames, halves, strict=True)
     ]
     meshes = [
-        _strip("1ROAD_main", "mat_road", left, right, cl.closed, arc, cl.width_m, inner_is_left=True),
+        _road_surface(left, right, frames, halves, cl.closed, arc, cl.width_m),
         _strip("1GRASS_verge_L", "mat_grass", left_out, left, cl.closed, arc, 4.0, inner_is_left=True),
         _strip("2GRASS_verge_R", "mat_grass", right, right_out, cl.closed, arc, 4.0, inner_is_left=True),
     ]

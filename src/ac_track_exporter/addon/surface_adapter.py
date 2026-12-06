@@ -32,7 +32,8 @@ def tinted(source: bpy.types.Image, name: str, scale, bias=0.0, variation=0.0,
     return image
 
 
-def vary_surfaces() -> dict[str, int]:
+def vary_surfaces(road_face_stations: list[float] | None = None) -> dict[str, int]:
+    """``road_face_stations``: arc length (m) of every 1ROAD_main face, in face order."""
     road = bpy.data.objects["1ROAD_main"].data
     ground = bpy.data.objects["3GRASS_terrain"].data
     # Long, road-aligned asphalt textures (16 m repeat) if prepared; else the old 3 m tile.
@@ -74,7 +75,8 @@ def vary_surfaces() -> dict[str, int]:
         return 4
 
     for face in road.polygons:
-        face.material_index = zone(face.index*2)
+        station = road_face_stations[face.index] if road_face_stations else face.index*2
+        face.material_index = zone(station)
 
     dry = variant(ground.materials[0],"mat_grass_dry",(.96,.88,.76),.016,.016)
     slope = variant(ground.materials[0],"mat_grass_uplands",(.70,.77,.71),.026,.018)

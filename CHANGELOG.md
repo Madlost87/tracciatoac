@@ -7,6 +7,15 @@ deve essere annotata qui con il motivo.
 ## [Unreleased] — 0.1.0.dev0
 
 ### Corretto (profilo)
+- Dune segnalate in gioco: chiave di progetto `continuous_grade_m` (lista di tratti in metri)
+  e `geo.centerline.continuous_grade`, che rende ogni tratto una sola salita o discesa
+  (Hermite con quota e pendenza invariate agli estremi). I metri si ricavano dal replay con
+  `scripts/locate_screenshots.py` (due screenshot F8 da fermo, inizio e fine). Procedura nel
+  manuale, capitolo 05 §15. Mizzole: 510–664 m, pendenza da 2–9 % ondulata a 3,5–5,5 %.
+- Colpi nei tornanti: la carreggiata `1ROAD_main` è una griglia (4 colonne, sotto-sezioni dove
+  la sezione ruota) invece di un quad non piano ogni 2 m. Bordi e quote invariati; picco
+  verticale a 80 km/h sulle linee delle ruote da 1,56 g a 0,78 g. Le zone dell'asfalto ora
+  usano la progressiva di ogni faccia (`vary_surfaces(road_face_stations)`).
 - Buche del profilo altimetrico: `geo.centerline.repair_bumps` corregge solo i punti con raggio
   verticale sotto 100 m (chiave `bump_min_radius_m`), dove il LiDAR prende un fosso o una
   scarpata accanto all'asfalto. Mizzole: 12 buche in 8 tratti (548 m), 92,4 % del profilo

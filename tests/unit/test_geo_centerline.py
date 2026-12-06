@@ -8,6 +8,7 @@ from ac_track_exporter.geo.centerline import (
     Centerline,
     CenterlineError,
     centerline_from_route,
+    continuous_grade,
     gaussian_smooth,
     repair_bumps,
     resample,
@@ -131,3 +132,15 @@ def test_repair_bumps_leaves_smooth_profiles_alone():
     fixed, stretches = repair_bumps(smooth, 2.0, 100.0)
     assert stretches == [] and fixed == smooth
     assert repair_bumps(smooth, 2.0, 0.0) == (smooth, [])
+
+
+def test_continuous_grade_removes_dunes_and_keeps_the_ends():
+    # 300 m climb at 5 % with 35 m grade waves between 120 and 240 m
+    z = [0.05 * 2.0 * i + (0.3 * math.sin(2 * math.pi * 2.0 * i / 35.0) if 60 < i < 120 else 0.0)
+         for i in range(150)]
+    fixed = continuous_grade(z, 2.0, [(100.0, 260.0)])
+    assert fixed[:51] == z[:51] and fixed[130:] == z[130:]  # bit for bit outside
+    grades = [(b - a) / 2.0 for a, b in zip(fixed[50:131], fixed[51:131], strict=False)]
+    assert all(0.04 < g < 0.06 for g in grades)  # one steady climb, no waves
+    with pytest.raises(ValueError):
+        continuous_grade(z, 2.0, [(0.0, 50.0)])

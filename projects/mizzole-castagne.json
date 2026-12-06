@@ -2,5 +2,11 @@
     "source_dir": "../track-sources/mizzole-castagne",
     "output_dir": "../build/mizzole-castagne",
     "slug": "actx_mizzole_castagne",
-    "name": "Mizzole - Castagne via Bisano"
+    "name": "Mizzole - Castagne via Bisano",
+    "continuous_grade_m": [
+        [
+            510,
+            664
+        ]
+    ]
 }

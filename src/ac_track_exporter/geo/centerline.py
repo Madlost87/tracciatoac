@@ -308,6 +308,34 @@ def repair_bumps(
     return z, stretches
 
 
+def continuous_grade(
+    values: list[float], spacing_m: float, stretches: list[tuple[float, float]]
+) -> list[float]:
+    """Replace each stretch (from_m, to_m) with one smooth climb or descent.
+
+    For stretches the driver reports as "dunes": short grade waves (30-40 m) that
+    come from the 5 m DTM, not from the real road. Inside the stretch the profile
+    becomes a cubic Hermite curve that keeps the height and the grade (measured
+    over 4 m) at both ends, so the approach and the exit are unchanged; samples
+    outside the stretches are left bit for bit.
+    """
+    z = list(values)
+    n = len(z)
+    for start_m, end_m in stretches:
+        a, b = round(start_m / spacing_m), round(end_m / spacing_m)
+        if not 1 <= a < b <= n - 2:
+            raise ValueError(f"continuous-grade stretch {start_m}-{end_m} m is outside the road")
+        ga = (z[a + 1] - z[a - 1]) / (2 * spacing_m)
+        gb = (z[b + 1] - z[b - 1]) / (2 * spacing_m)
+        length = (b - a) * spacing_m
+        za, zb = z[a], z[b]
+        for i in range(a + 1, b):
+            t = (i - a) / (b - a)
+            z[i] = ((2 * t**3 - 3 * t**2 + 1) * za + (t**3 - 2 * t**2 + t) * length * ga
+                    + (-2 * t**3 + 3 * t**2) * zb + (t**3 - t**2) * length * gb)
+    return z
+
+
 #: Chord used to measure turn radius: adjacent 2 m samples are too noisy.
 RADIUS_WINDOW_M = 10.0
 

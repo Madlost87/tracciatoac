@@ -26,6 +26,14 @@ solo grafica.
 | Prefisso / nome | Tipo | Chi lo crea |
 |---|---|---|
 | `1ROAD_main` | fisica, superficie `ROAD` | `geo/road_builder.py` |
+
+La carreggiata non è più un nastro di un quad ogni 2 m: in curva quel quad non è piano (le
+due sezioni non sono parallele) e la sua diagonale piegava l'asfalto, che nei tornanti
+stretti (raggio 5–9 m) dava colpi secchi alle ruote. `_road_surface` in
+[road_builder.py](../../src/ac_track_exporter/geo/road_builder.py) divide ogni sezione in 4
+colonne e, dove la sezione ruota, in sotto-sezioni finché il bordo si sposta di al massimo
+0,25 m. Bordi, quote delle sezioni e sezione piatta restano identici. Misura sulle linee
+delle ruote a 80 km/h: picco da 1,56 g a 0,78 g, torsione massima da 1,25 a 0,41 %/m.
 | `1VERGE_L`, `2VERGE_R` | fisica, superficie `VERGE` (banchina 0,6 m) | road_builder, rinominate in [build_real_road.py:378](../../scripts/build_real_road.py) |
 | `3GRASS_terrain` | fisica, superficie `GRASS` | [build_real_road.py:238](../../scripts/build_real_road.py) + `terrain_adapter` |
 | `1WALL_proxy` | collisione invisibile (`WALL`) | `collision_adapter` |
