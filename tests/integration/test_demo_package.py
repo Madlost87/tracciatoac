@@ -18,7 +18,7 @@ def test_package_layout_and_roundtrip(tmp_path):
     root = result.package.root
     assert sorted(result.package.files) == sorted(
         [
-            "actx_demo_ring.kn5", "data/surfaces.ini", "ui/ui_track.json", "ui/preview.png",
+            "actx_demo_ring.kn5", "data/map.ini", "data/surfaces.ini", "ui/ui_track.json", "ui/preview.png",
             "ui/outline.png", "map.png", "ac_track_exporter.json",
         ]
     )
@@ -82,3 +82,20 @@ def test_cli_inspect_rejects_garbage(tmp_path):
     bad = tmp_path / "x.kn5"
     bad.write_bytes(b"nope")
     assert main(["inspect", str(bad)]) == 2
+
+
+def test_map_ini_places_the_road_on_map_png(tmp_path):
+    from ac_track_exporter.track import images
+    from ac_track_exporter.track.package import MAP_MARGIN_PX, MAP_SIZE_PX, _road_triangles, render_map_ini
+
+    doc = demo_document()
+    road = _road_triangles(doc)
+    ini = dict(line.split("=") for line in render_map_ini(road).splitlines()[1:])
+    _, _, _, w, h = images.top_down_frame(road, MAP_SIZE_PX, MAP_MARGIN_PX)
+    assert (int(ini["WIDTH"]), int(ini["HEIGHT"])) == (w, h)
+    scale, ox, oz = float(ini["SCALE_FACTOR"]), float(ini["X_OFFSET"]), float(ini["Z_OFFSET"])
+    xs = [(p[0] + ox) / scale for t in road for p in t]
+    zs = [(p[2] + oz) / scale for t in road for p in t]
+    # the footprint fills the image inside the margin, as drawn in map.png
+    assert min(xs) == pytest.approx(MAP_MARGIN_PX, abs=0.01) and min(zs) == pytest.approx(MAP_MARGIN_PX, abs=0.01)
+    assert max(xs) <= w - MAP_MARGIN_PX + 1 and max(zs) <= h - MAP_MARGIN_PX + 1

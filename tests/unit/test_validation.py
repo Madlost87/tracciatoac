@@ -74,3 +74,19 @@ def test_texture_format(demo):
     doc, meta = demo
     doc.textures[0] = type(doc.textures[0])(doc.textures[0].name, b"GIF89a....")
     assert "TEX_FORMAT" in validate_document(doc, meta).codes()
+
+
+def test_ab_timing_replaces_lap_gate(demo):
+    doc, meta = demo
+    gate = next(d for d in doc.dummy_nodes() if d.name == "AC_TIME_0_L")
+    for name in ("AC_TIME_0_L", "AC_TIME_0_R"):
+        remove_node(doc, name)
+    import copy
+
+    for name in ("AC_AB_START_L", "AC_AB_START_R", "AC_AB_FINISH_L"):
+        clone = copy.deepcopy(gate)
+        clone.name = name
+        doc.root.children.append(clone)
+    codes = validate_document(doc, meta).codes()
+    assert "HELPER_TIME_MISSING" not in codes
+    assert "HELPER_AB_UNPAIRED" in codes  # AC_AB_FINISH_R is missing

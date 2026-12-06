@@ -25,6 +25,7 @@ HELPER_PATTERNS: dict[str, re.Pattern[str]] = {
     "pit": re.compile(r"^AC_PIT_(\d+)$"),
     "hotlap": re.compile(r"^AC_HOTLAP_START_(\d+)$"),
     "time": re.compile(r"^AC_TIME_(\d+)_([LR])$"),
+    "ab": re.compile(r"^AC_AB_(START|FINISH)_([LR])$"),
     "open_start": re.compile(r"^AC_OPEN_START_([LR])$"),
     "open_finish": re.compile(r"^AC_OPEN_FINISH_([LR])$"),
     "audio": re.compile(r"^AC_AUDIO_.+$"),
@@ -92,8 +93,21 @@ def validate_helpers(doc: Kn5Document, meta: TrackMetadata, report: Report) -> N
         m = HELPER_PATTERNS["time"].match(n)
         if m:
             gates.setdefault(int(m.group(1)), set()).add(m.group(2))
-    if not gates:
-        report.error("HELPER_TIME_MISSING", "at least one timing gate AC_TIME_0_L/AC_TIME_0_R is required")
+    ab: dict[str, set[str]] = {}
+    for n in names:
+        m = HELPER_PATTERNS["ab"].match(n)
+        if m:
+            ab.setdefault(m.group(1), set()).add(m.group(2))
+    if ab:
+        # Point-to-point (hill-climb) timing: both gates, both posts; AC_TIME_n is optional.
+        for gate in ("START", "FINISH"):
+            if ab.get(gate) != {"L", "R"}:
+                report.error("HELPER_AB_UNPAIRED", f"A->B timing needs AC_AB_{gate}_L and AC_AB_{gate}_R")
+    elif not gates:
+        report.error(
+            "HELPER_TIME_MISSING",
+            "a timing gate is required: AC_TIME_0_L/R (loop) or AC_AB_START/FINISH_L/R (A->B)",
+        )
     for idx, sides in sorted(gates.items()):
         if sides != {"L", "R"}:
             report.error("HELPER_TIME_UNPAIRED", f"AC_TIME_{idx} needs both _L and _R")

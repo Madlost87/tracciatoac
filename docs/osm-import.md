@@ -93,9 +93,9 @@ per toglierle) e gli helper:
 |---|---|
 | `AC_PIT_0` | 10 m, metà destra della carreggiata |
 | `AC_START_0` | 20 m |
-| `AC_TIME_0_L/R` | 40 m, ai lati della strada |
-| `AC_TIME_1_L/R` | 30 m prima della fine (solo strade aperte) |
-| `AC_HOTLAP_START_0` | 5 m (solo anelli chiusi) |
+| `AC_TIME_0_L/R` | 40 m, ai lati della strada (solo anelli chiusi) |
+| `AC_AB_START_L/R`, `AC_AB_FINISH_L/R` | via e arrivo del cronometraggio A→B (strade aperte; posizioni nel manuale, cap. 09) |
+| `AC_HOTLAP_START_0` | 5 m negli anelli chiusi; sulla griglia nelle strade aperte |
 
 ## 6. Limiti attuali
 

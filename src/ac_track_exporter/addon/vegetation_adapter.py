@@ -29,7 +29,7 @@ from . import impostors as imp
 # Solid objects that interrupt verge grass (and that the grass must not poke through).
 SOLID_PREFIXES = ("CONTEXT_", "SCENERY_surveyed_guardrail", "SCENERY_drystone_wall", "SCENERY_sample_stone",
                   "SCENERY_sample_plaster", "SCENERY_sample_concrete", "SCENERY_START_", "SCENERY_FINISH_",
-                  "SCENERY_Mizzole_", "SCENERY_fence_", "SCENERY_props_", "SCENERY_pole_lamps")
+                  "SCENERY_Mizzole_", "SCENERY_fence_", "SCENERY_props_", "SCENERY_pole_lamps", "SCENERY_boundary_")
 NOT_SOLID = ("CONTEXT_vines",)
 
 # Street View survey 2026-12-04 (docs/references/street-view-full-route.md), metres of arc.

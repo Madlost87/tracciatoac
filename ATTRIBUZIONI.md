@@ -16,6 +16,7 @@ Questo file descrive le licenze e come il progetto le applica; non è una consul
 | Posizioni di guardrail, recinzioni, arredo, segnaletica (`assets/mizzole-*-streetview.json`, `guardrails.json`) | note del progetto da osservazione visiva su Google Street View | dati del progetto | nessuna immagine Google inclusa (vedi sotto) |
 | Modulo del guardrail a doppia onda (`moduli-bordo-strada.blend`) | progetto | GPL-3.0-or-later, come il repository | — |
 | Codice `ac_track_exporter`, script, test | progetto | [GPL-3.0-or-later](LICENSE) | — |
+| Scritte e loghi dei cartelloni degli sponsor (`assets/sponsors/`) | Carrozzeria Autofficina Revisioni MD; Gruppo Sempre Se' Mizzole | **esclusi dalla licenza del progetto**: marchi dei titolari | vedi [assets/sponsors/README.md](assets/sponsors/README.md) |
 
 ## Il tracciato pubblicato
 
@@ -44,4 +45,8 @@ richiedono le attribuzioni qui sotto. Una copia di questo file è dentro lo zip 
   screenshot o dato Google è incluso nel repository o nel tracciato.
 - **Marchi.** "Assetto Corsa" e "Kunos" sono marchi dei rispettivi titolari. Il progetto
   non è affiliato né approvato da Kunos Simulazioni o 505 Games.
+- **Sponsor.** I loghi e le scritte in `assets/sponsors/` (Carrozzeria Autofficina
+  Revisioni MD, Gruppo Sempre Se' Mizzole) sono marchi dei rispettivi titolari, usati come
+  sponsor dell'evento rappresentato nel tracciato. Non sono coperti dalla GPL né da altre
+  licenze del progetto: nessun diritto di riuso è concesso.
 - **Codice.** GPL-3.0-or-later, testo completo in [LICENSE](LICENSE).

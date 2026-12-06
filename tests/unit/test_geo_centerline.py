@@ -144,3 +144,15 @@ def test_continuous_grade_removes_dunes_and_keeps_the_ends():
     assert all(0.04 < g < 0.06 for g in grades)  # one steady climb, no waves
     with pytest.raises(ValueError):
         continuous_grade(z, 2.0, [(0.0, 50.0)])
+
+
+def test_forced_grade_descends_then_rejoins_the_measured_profile():
+    from ac_track_exporter.geo.centerline import forced_grade
+
+    flat = [10.0] * 200  # 2 m samples, 400 m of flat road
+    z = forced_grade(flat, 2.0, [(100.0, 180.0, -1.5, 260.0)])
+    assert z[:50] == flat[:50] and z[131:] == flat[131:]  # untouched outside 100-260 m
+    assert z[90] == pytest.approx(10.0 - 0.015 * 80)
+    assert all(b < a for a, b in zip(z[51:90], z[52:91], strict=True))  # continuous descent
+    with pytest.raises(ValueError):
+        forced_grade(flat, 2.0, [(100.0, 180.0, -1.5, 500.0)])

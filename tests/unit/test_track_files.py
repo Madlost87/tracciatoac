@@ -92,3 +92,11 @@ def test_rasterize_is_north_up_east_right():
     top_right = [p for p in filled if p[0] > w / 2 and p[1] < h / 2]
     bottom_left = [p for p in filled if p[0] < w / 2 and p[1] > h / 2]
     assert top_right and bottom_left and len(top_right) + len(bottom_left) == len(filled)
+
+
+def test_ui_track_geotags_kunos_format():
+    data = build_ui_track(TrackMetadata(slug="x", name="X", geotags=(45.48608465, 11.0828582)))
+    assert data["geotags"] == ["45.486085 N", "11.082858 E"]
+    south_west = build_ui_track(TrackMetadata(slug="x", name="X", geotags=(-33.9, -70.6)))
+    assert south_west["geotags"] == ["33.900000 S", "70.600000 W"]
+    assert "geotags" not in build_ui_track(TrackMetadata(slug="x", name="X"))

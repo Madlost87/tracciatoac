@@ -336,6 +336,42 @@ def continuous_grade(
     return z
 
 
+def _hermite(z: list[float], a: int, b: int, za: float, ga: float, zb: float, gb: float, spacing_m: float) -> None:
+    length = (b - a) * spacing_m
+    for i in range(a + 1, b):
+        t = (i - a) / (b - a)
+        z[i] = ((2 * t**3 - 3 * t**2 + 1) * za + (t**3 - 2 * t**2 + t) * length * ga
+                + (-2 * t**3 + 3 * t**2) * zb + (t**3 - t**2) * length * gb)
+
+
+def forced_grade(
+    values: list[float], spacing_m: float, items: list[tuple[float, float, float, float]]
+) -> list[float]:
+    """Impose a climb or descent the DTM does not show, then rejoin the measured profile.
+
+    Each item is (from_m, to_m, grade_pct, rejoin_m): from ``from_m`` (height and grade
+    kept) the road reaches ``to_m`` at ``height(from_m) + grade_pct/100 * length`` with
+    that grade, then a second smooth curve brings it back to the measured height and
+    grade at ``rejoin_m``. Only for stretches the driver knows better than the DTM
+    (manual, chapter 05); it changes real heights, so it is opt-in per stretch.
+    """
+    z = list(values)
+    n = len(z)
+    for start_m, end_m, grade_pct, rejoin_m in items:
+        a, b, c = (round(v / spacing_m) for v in (start_m, end_m, rejoin_m))
+        if not 1 <= a < b < c <= n - 2:
+            raise ValueError(f"forced-grade stretch {start_m}-{end_m}-{rejoin_m} m is outside the road")
+        ga = (z[a + 1] - z[a - 1]) / (2 * spacing_m)
+        gc = (z[c + 1] - z[c - 1]) / (2 * spacing_m)
+        g = grade_pct / 100
+        zb = z[a] + g * (b - a) * spacing_m
+        zc = z[c]
+        _hermite(z, a, b, z[a], ga, zb, g, spacing_m)
+        z[b] = zb
+        _hermite(z, b, c, zb, g, zc, gc, spacing_m)
+    return z
+
+
 #: Chord used to measure turn radius: adjacent 2 m samples are too noisy.
 RADIUS_WINDOW_M = 10.0
 

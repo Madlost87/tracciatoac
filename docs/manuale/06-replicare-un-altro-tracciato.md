@@ -344,7 +344,8 @@ I file di disposizione sono quattro, in `assets/`, con **nomi fissi** cercati da
 | `mizzole-markings-streetview.json` | [build_real_road.py:264](../../scripts/build_real_road.py), [road_markings.py](../../src/ac_track_exporter/track/road_markings.py) | mezzeria (`dash`, `short_dash`, `solid`, `double`), bordi, zebre, bande trasversali | tagliata alla fine, nessun errore |
 | `mizzole-guardrails-streetview.json` | [roadside_adapter.py:23-26](../../src/ac_track_exporter/addon/roadside_adapter.py), solo se esiste `guardrails.json` nella cartella sorgente | tratti di guardrail | **errore** `Invalid surveyed guardrail segment` |
 | `mizzole-fences-streetview.json` | [fence_adapter.py:45-59](../../src/ac_track_exporter/addon/fence_adapter.py) | recinzioni (rete verde, pannelli, ferro, legno) | **errore** se l'inizio è oltre la fine |
-| `mizzole-furniture-streetview.json` | [furniture_adapter.py:43-57](../../src/ac_track_exporter/addon/furniture_adapter.py) | cassonetti, cartelli, lampioni, specchi, capitello, ecc.; ogni riga deve dire `source: street_view` o `placed` | **errore** `Furniture row beyond the ... m route` |
+| `mizzole-furniture-streetview.json` | [furniture_adapter.py](../../src/ac_track_exporter/addon/furniture_adapter.py) (`load_layout`) | cassonetti, cartelli, lampioni, specchi, capitello, lucette `led`, bidoni `fire_barrel`, fumogeni `flare`, cartelloni `sponsor`, ecc.; ogni riga deve dire `source: street_view` o `placed` | **errore** `Furniture row beyond the ... m route`, o se `led`, `sponsor`, `flare` hanno una variante sconosciuta |
+| `mizzole-boundaries.json` | [boundary_modules.py](../../src/ac_track_exporter/track/boundary_modules.py) (`expand`) | moduli di confine sui prati aperti; si genera con `scripts/plan_boundaries.py` (tratti in `STRETCHES`, da rimisurare) e si ritocca a mano | **errore** se il modulo è sconosciuto, se `source` non è `placed` o se una parte starebbe a meno di 1,2 m dal bordo |
 
 Il formato completo di ogni file è in [11-file-di-rilievo.md](11-file-di-rilievo.md).
 Due strade possibili:
@@ -395,7 +396,8 @@ e un file di progetto, per esempio `projects/mia-strada.json`:
 Regole (dettagli in [05-costruire-il-tracciato.md](05-costruire-il-tracciato.md) §7): percorsi
 relativi alla cartella del file di progetto; `slug` solo minuscole, cifre e `_`; `bump_min_radius_m` (paragrafo 3), `continuous_grade_m`
 (tratti da rendere salita o discesa continua dopo la prova in gioco, procedura in
-[05-costruire-il-tracciato.md](05-costruire-il-tracciato.md) §15) e `tracks_dir` facoltativi. Prima di pubblicare dati reali nel repository controlla le licenze
+[05-costruire-il-tracciato.md](05-costruire-il-tracciato.md) §15), `forced_grade_m` (discese
+o salite che il DTM non vede, §15.5) e `tracks_dir` facoltativi. Prima di pubblicare dati reali nel repository controlla le licenze
 ([04-dati-e-fonti.md](04-dati-e-fonti.md)); per tenerli privati usa una cartella fuori dal
 repository e un file di progetto `*.local.json`.
 
@@ -456,8 +458,8 @@ I numeri di riga si riferiscono al codice del 5 dicembre 2026.
 | B5 | [surface_adapter.py:67-74](../../src/ac_track_exporter/addon/surface_adapter.py) | tipo di asfalto per tratto: paese 0–150 e 3.050–4.950 m, consumato 2.260–3.050, rifatto 6.400–6.790 | SBAGLIATO | adattare al rilievo; `zone(face.index*2)` presuppone un quadrilatero di strada ogni 2 m |
 | B6 | [context_adapter.py:222](../../src/ac_track_exporter/addon/context_adapter.py) | muri di sostegno in calcestruzzo alti 2 m tra i campioni 3425 e 3560 | SBAGLIATO | togliere o adattare |
 | B7 | [sample_section.py:29-35](../../src/ac_track_exporter/addon/sample_section.py) e [371-442](../../src/ac_track_exporter/addon/sample_section.py) | tratto rifinito 40–520 m: muri del paese di Mizzole, ponte a 118–134 m con parapetti, staccionata, alberi ripari a progressive fisse, bosco a sinistra e frutteto/vigneto a destra della SP35, pali con cavi | SBAGLIATO (muri e parapetti costruiti comunque, se lo spazio è libero) | disattivare la chiamata a [build_real_road.py:343](../../scripts/build_real_road.py) oppure riscrivere le zone per il tuo inizio |
-| B8 | [build_real_road.py:150-158](../../scripts/build_real_road.py), [164-193](../../scripts/build_real_road.py) | arrivo 100 m prima della fine; `AC_PIT_0` a 31 m, `AC_START_0` a 34 m, cancello di partenza (`AC_TIME_0`) a 60 m | generico, ma scelto per la piazza di Mizzole | verificare che a quelle distanze ci sia spazio e che la griglia non cada in curva |
-| B9 | [mizzole_lighting.py:11-20](../../src/ac_track_exporter/track/mizzole_lighting.py) | otto luci CSP a progressive fisse (Bar Sport, griglia, portali, piazza Marconi, sagrato) | usate solo con lo slug di Mizzole (C1) | scrivere le tue luci o lasciare perdere |
+| B8 | [build_real_road.py:150-158](../../scripts/build_real_road.py), [164-193](../../scripts/build_real_road.py) | arrivo 100 m prima della fine; `AC_PIT_0` a 31 m, `AC_START_0` e `AC_HOTLAP_START_0` a 34 m, via del cronometraggio A→B (`AC_AB_START`) a 60 m, arrivo `AC_AB_FINISH` | generico, ma scelto per la piazza di Mizzole | verificare che a quelle distanze ci sia spazio e che la griglia non cada in curva |
+| B9 | [mizzole_lighting.py](../../src/ac_track_exporter/track/mizzole_lighting.py) | una luce CSP per ogni lampione, lucetta, bidone e fumogeno del file d'arredo (posizioni dalle mesh); due luci fisse sui portali; otto luci fisse di ripiego se il file non ha lampioni; `[LIGHT_POLLUTION]` di Verona | usate solo con lo slug di Mizzole (C1) | mettere i lampioni nel tuo file d'arredo e cambiare `_GANTRIES` e `LIGHT_POLLUTION`, o lasciare perdere |
 
 ### 9.C Oggetti e luoghi di Mizzole – Castagnè
 

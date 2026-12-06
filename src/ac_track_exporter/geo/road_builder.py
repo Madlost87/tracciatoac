@@ -10,9 +10,9 @@ Produces, in Blender space (x east, y north, z up):
 Driving direction = order of the centerline points (``--reverse`` at import).
 Left/right are relative to that direction.
 
-Open (A->B) roads: timing helpers are AC_TIME_0 near the start and AC_TIME_1
-near the end. How AC times a point-to-point session is NOT verified (see
-docs/osm-import.md §Limiti): treat timing on open roads as experimental.
+Open (A->B) roads use the hill-climb convention: AC_AB_START_L/R after the
+start, AC_AB_FINISH_L/R before the end, AC_HOTLAP_START_0 behind the start gate.
+Loops keep AC_TIME_0 and AC_HOTLAP_START_0.
 """
 
 from __future__ import annotations
@@ -235,23 +235,31 @@ def road_scene(cl: Centerline, options: RoadOptions | None = None, report: Repor
         loc = _offset(pts[i], nrm, lateral, opt.helper_height_m)
         return SpecHelper(name, loc, math.atan2(-t[0], t[1]))
 
-    gate = half + 1.0
+    def gate(s: float) -> float:
+        """Lateral offset of a timing post: 1 m outside the road edge at ``s``."""
+        return halves[_sample_at(pts, arc, s)] + 1.0
+
     helpers = [
         helper("AC_PIT_0", 10.0, -half / 2),
         helper("AC_START_0", 20.0),
-        helper("AC_TIME_0_L", 40.0, gate),
-        helper("AC_TIME_0_R", 40.0, -gate),
     ]
     if cl.closed:
-        helpers.append(helper("AC_HOTLAP_START_0", 5.0))
+        helpers += [
+            helper("AC_TIME_0_L", 40.0, gate(40.0)),
+            helper("AC_TIME_0_R", 40.0, -gate(40.0)),
+            helper("AC_HOTLAP_START_0", 5.0),
+        ]
     else:
-        helpers.append(helper("AC_TIME_1_L", total - 30.0, gate))
-        helpers.append(helper("AC_TIME_1_R", total - 30.0, -gate))
-        report.warning(
-            "ROAD_OPEN_TIMING",
-            "open (A->B) road: lap timing behaviour in AC is unverified; AC_TIME_0 is near the start, "
-            "AC_TIME_1 near the end",
-        )
+        # Point-to-point convention of the hill-climb tracks (Trento-Bondone, Pikes Peak):
+        # AC_AB_START/FINISH gates time the run from A to B; no lap gate is needed.
+        end = total - 30.0
+        helpers += [
+            helper("AC_HOTLAP_START_0", 20.0),
+            helper("AC_AB_START_L", 40.0, gate(40.0)),
+            helper("AC_AB_START_R", 40.0, -gate(40.0)),
+            helper("AC_AB_FINISH_L", end, gate(end)),
+            helper("AC_AB_FINISH_R", end, -gate(end)),
+        ]
 
     textures = {f"{k}.png": procedural_texture(k) for k in PROCEDURAL_TEXTURES}
     mat_tex = {"mat_road": "road.png", "mat_grass": "grass.png", "mat_wall": "wall.png"}
@@ -274,4 +282,5 @@ def road_metadata(cl: Centerline, slug: str, name: str, author: str = "") -> Tra
         pitboxes=1,
         run="loop" if cl.closed else "A to B",
         tags=("road", "openstreetmap") if attribution else ("road",),
+        geotags=(cl.origin_lat, cl.origin_lon),
     )

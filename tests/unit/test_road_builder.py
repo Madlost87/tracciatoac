@@ -31,7 +31,9 @@ def test_open_road_validates_without_errors(data):
     cl, spec, doc, rep = build(data, [101, 102, 103])
     report = validate_document(doc, road_metadata(cl, "test_road", "Test Road"), report=rep)
     assert not report.has_errors, report.format()
-    assert "ROAD_OPEN_TIMING" in report.codes()
+    names = {h.name for h in spec.helpers}
+    assert {"AC_HOTLAP_START_0", "AC_AB_START_L", "AC_AB_START_R", "AC_AB_FINISH_L", "AC_AB_FINISH_R"} <= names
+    assert not any(n.startswith("AC_TIME") for n in names)
     names = {m.name for m in spec.meshes}
     assert names == {"1ROAD_main", "1GRASS_verge_L", "2GRASS_verge_R", "1WALL_rail_L", "2WALL_rail_R"}
 
@@ -123,3 +125,13 @@ def test_metadata_carries_osm_attribution(data):
     cl = centerline_from_route(build_route(data, [101, 102, 103]))
     meta = road_metadata(cl, "x", "X")
     assert "OpenStreetMap" in meta.description and meta.run == "A to B"
+
+
+def test_ab_gates_sit_outside_the_actual_road_width(data):
+    cl = centerline_from_route(build_route(data, [101, 102, 103]))
+    widths = tuple(9.0 for _ in cl.points)
+    spec = road_scene(cl, RoadOptions(widths_m=widths))
+    gates = {h.name: h.location for h in spec.helpers if h.name.startswith("AC_AB_")}
+    for gate in ("START", "FINISH"):
+        left, right = gates[f"AC_AB_{gate}_L"], gates[f"AC_AB_{gate}_R"]
+        assert math.dist(left[:2], right[:2]) == pytest.approx(9.0 + 2.0)

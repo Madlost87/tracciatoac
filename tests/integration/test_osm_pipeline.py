@@ -21,7 +21,8 @@ def test_cli_osm_to_package(tmp_path, capsys):
     root = tmp_path / "pkg" / "test_road"
     parsed = parse_kn5_file(root / "test_road.kn5")
     names = {n.name for n, _ in parsed.walk()}
-    assert {"1ROAD_main", "AC_START_0", "AC_TIME_0_L", "AC_TIME_1_R"} <= names
+    assert {"1ROAD_main", "AC_START_0", "AC_HOTLAP_START_0", "AC_AB_START_L", "AC_AB_FINISH_R"} <= names
+    assert (root / "data" / "map.ini").is_file()
     ui = json.loads((root / "ui" / "ui_track.json").read_text())
     assert "OpenStreetMap" in ui["description"] and ui["run"] == "A to B"
     assert "KEY=GRASS" in (root / "data" / "surfaces.ini").read_text()

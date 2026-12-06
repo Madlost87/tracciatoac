@@ -7,6 +7,7 @@ Every plant is two crossed vertical cards, both faces, with an alpha-tested mate
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import bpy
@@ -110,3 +111,47 @@ class Cards:
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         return self.triangles()
+
+
+# Cards whose foot must touch the ground: trees, olives, bushes, weeds (not fences or walls).
+GROUNDED_MATERIALS = ("mat_cutout_tree", "mat_tree_cutout", "mat_cutout_bushes", "mat_cutout_verge")
+
+
+def ground_card_feet(ground: Callable[[float, float], float | None], sink: float = 0.15,
+                     prefixes: tuple[str, ...] = GROUNDED_MATERIALS) -> dict[str, float]:
+    """Lower the two bottom corners of every vegetation card to ``sink`` m under the ground below them.
+
+    A crossed card is planted flat at the height of its centre, so on a slope its downhill edge
+    hangs in the air and shows the cut bottom of the picture (roots like cardboard). Only corners
+    above ``ground - sink`` move, and only down: the top of the card stays where it was.
+    """
+    moved = cards = 0
+    worst = 0.0
+    for obj in bpy.data.objects:
+        if obj.type != "MESH" or not obj.data.materials or obj.data.materials[0] is None:
+            continue
+        if not obj.data.materials[0].name.startswith(prefixes):
+            continue
+        world = obj.matrix_world
+        inverse = world.inverted()
+        done: set[int] = set()
+        for poly in obj.data.polygons:
+            if len(poly.vertices) != 4:
+                continue
+            key = min(poly.vertices)
+            if key in done:  # the back face of a double-sided card shares its corners
+                continue
+            done.add(key)
+            cards += 1
+            corners = sorted(poly.vertices, key=lambda i: (world @ obj.data.vertices[i].co).z)[:2]
+            for i in corners:
+                v = obj.data.vertices[i]
+                p = world @ v.co
+                g = ground(p.x, p.y)
+                if g is None or p.z <= g - sink:
+                    continue
+                worst = max(worst, p.z - g)
+                v.co = inverse @ Vector((p.x, p.y, g - sink))
+                moved += 1
+        obj.data.update()
+    return {"cards": cards, "corners_lowered": moved, "worst_gap_m": round(worst, 2)}

@@ -39,6 +39,8 @@ def metadata_from_dict(data: dict[str, Any]) -> TrackMetadata:
     kwargs = dict(data)
     if "tags" in kwargs:
         kwargs["tags"] = tuple(kwargs["tags"])
+    if kwargs.get("geotags") is not None:
+        kwargs["geotags"] = tuple(float(v) for v in kwargs["geotags"])
     return TrackMetadata(**kwargs)
 
 

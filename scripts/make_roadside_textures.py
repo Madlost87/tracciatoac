@@ -173,6 +173,185 @@ def fence_wood() -> np.ndarray:
     return out
 
 
+# ------------------------------------------------------------------ boundary modules
+# Ten roadside boundaries for open meadow verges (ac_track_exporter.track.boundary_modules).
+# All 1024 x 512 cutouts, one repeat per 2.5 m span, post (if any) at u = 0.
+
+
+def blobs(shape: tuple[int, int], scale: int, seed: int) -> np.ndarray:
+    """Smooth 0..1 noise with features about ``scale`` texels wide (tileable along u)."""
+    rng = np.random.default_rng(seed)
+    h, w = shape
+    coarse = rng.random((max(2, h // scale + 2), max(2, w // scale)))
+    coarse = np.concatenate([coarse, coarse[:, :1]], axis=1)  # wrap in u
+    ys = np.linspace(0, coarse.shape[0] - 1.001, h)
+    xs = np.linspace(0, coarse.shape[1] - 1.001, w)
+    y0, x0 = ys.astype(int), xs.astype(int)
+    fy, fx = ys - y0, xs - x0
+    fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+    a = coarse[y0][:, x0]
+    b = coarse[y0][:, x0 + 1]
+    c = coarse[y0 + 1][:, x0]
+    d = coarse[y0 + 1][:, x0 + 1]
+    top = a + (b - a) * fx[None, :]
+    bottom = c + (d - c) * fx[None, :]
+    return top + (bottom - top) * fy[:, None]
+
+
+def foliage(h: int, w: int, seed: int, base: tuple[float, float, float], fill: np.ndarray,
+            leaf: int = 6) -> np.ndarray:
+    """Leafy mass: ``fill`` is the wanted density 0..1 per texel; leaves are small blobs."""
+    big = blobs((h, w), 48, seed)
+    small = blobs((h, w), leaf, seed + 1)
+    alpha = np.clip((0.55 * big + 0.45 * small + fill - 1.0) * 8.0, 0, 1)
+    light = 0.55 + 0.6 * small + 0.25 * big
+    rgb = np.empty((h, w, 3))
+    rgb[:] = base
+    rgb *= light[..., None]
+    return np.concatenate([rgb, alpha[..., None]], axis=2)
+
+
+def edge_profile(xx: np.ndarray, seed: int, top: float, wobble: float) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    phase = rng.random(4) * 2 * np.pi
+    t = xx / xx.max() * 2 * np.pi
+    return top + wobble * (0.5 * np.sin(t * 3 + phase[0]) + 0.3 * np.sin(t * 7 + phase[1])
+                           + 0.2 * np.sin(t * 13 + phase[2]))
+
+
+def fence_ivy() -> np.ndarray:
+    """Ivy hanging on a wall face, 2.5 x 1.4 m: dense along the top, patches below."""
+    w, h = 1024, 512
+    xx, yy, _ = grid(w, h, 2.5, 1.4)
+    crest = edge_profile(xx, 11, 1.32, 0.06)
+    fill = np.where(yy < crest, 0.35 + 0.45 * np.clip((yy - 0.2) / 1.1, 0, 1), -1.0)
+    out = foliage(h, w, 21, (0.16, 0.30, 0.12), fill, leaf=5)
+    return out
+
+
+def fence_flowers() -> np.ndarray:
+    """Flower bed, 2.5 x 0.6 m: green clumps with red, white, yellow and pink flowers."""
+    w, h = 1024, 512
+    xx, yy, px = grid(w, h, 2.5, 0.6)
+    crest = edge_profile(xx, 12, 0.5, 0.06)
+    fill = np.where(yy < crest, 0.75, -1.0)
+    out = foliage(h, w, 31, (0.20, 0.36, 0.14), fill, leaf=4)
+    rng = np.random.default_rng(41)
+    colours = ((0.72, 0.14, 0.13), (0.88, 0.86, 0.80), (0.86, 0.70, 0.18), (0.80, 0.44, 0.58))
+    for _ in range(320):
+        cx, cy = rng.random() * 2.5, rng.random() * 0.48 + 0.08
+        if cy > float(np.interp(cx, xx[0], crest[0])) - 0.02:
+            continue
+        r = rng.uniform(0.008, 0.015)
+        d = np.hypot((xx - cx), (yy - cy))
+        cov = cover(d, r, px)
+        colour = colours[rng.integers(len(colours))]
+        out[..., :3] = out[..., :3] * (1 - cov[..., None]) + np.asarray(colour) * cov[..., None]
+        out[..., 3] = np.maximum(out[..., 3], cov)
+    return out
+
+
+def fence_laurel() -> np.ndarray:
+    """Clipped laurel hedge face, 2.5 x 1.6 m: solid, glossy dark green, almost flat top."""
+    w, h = 1024, 512
+    xx, yy, _ = grid(w, h, 2.5, 1.6)
+    crest = edge_profile(xx, 13, 1.55, 0.02)
+    fill = np.where(yy < crest, 1.15, -1.0)
+    return foliage(h, w, 51, (0.12, 0.25, 0.10), fill, leaf=5)
+
+
+def fence_bramble() -> np.ndarray:
+    """Wild hedge of bramble and elder, 2.5 x 1.5 m: ragged top, a few white elder umbels."""
+    w, h = 1024, 512
+    xx, yy, px = grid(w, h, 2.5, 1.5)
+    crest = edge_profile(xx, 14, 1.15, 0.25)
+    fill = np.where(yy < crest, 0.85 - 0.25 * np.clip((yy - 0.9) / 0.5, 0, 1), -1.0)
+    out = foliage(h, w, 61, (0.19, 0.29, 0.12), fill, leaf=7)
+    rng = np.random.default_rng(71)
+    dots = blobs((h, w), 3, 80) > 0.45
+    for _ in range(14):
+        cx, cy = rng.random() * 2.5, rng.uniform(0.6, 1.1)
+        d = np.hypot(xx - cx, (yy - cy) * 1.6)
+        cov = cover(d, 0.04, px) * (0.55 + 0.45 * dots)
+        out[..., :3] = out[..., :3] * (1 - cov[..., None]) + np.asarray((0.88, 0.87, 0.78)) * cov[..., None]
+        out[..., 3] = np.maximum(out[..., 3], cov)
+    return out
+
+
+def fence_lavender() -> np.ndarray:
+    """Lavender row, 2.5 x 0.7 m: grey-green round clumps with purple spikes."""
+    w, h = 1024, 512
+    xx, yy, px = grid(w, h, 2.5, 0.7)
+    clump = np.zeros_like(xx)
+    for cx in np.arange(0.2, 2.5, 0.42):
+        clump = np.maximum(clump, 1 - np.hypot((xx - cx) / 0.26, (yy - 0.0) / 0.42))
+    out = foliage(h, w, 91, (0.42, 0.48, 0.38), np.where(clump > 0, 0.9, -1.0), leaf=3)
+    rng = np.random.default_rng(92)
+    for _ in range(260):
+        cx = rng.random() * 2.5
+        top = rng.uniform(0.40, 0.66)
+        lean = rng.uniform(-0.12, 0.12)
+        d = np.abs(xx - cx - lean * (yy - 0.25))
+        stem = cover(d, 0.004, px) * (yy > 0.25) * (yy < top)
+        taper = np.clip((top - yy) / 0.08, 0, 1) * np.clip((yy - top + 0.1) / 0.02, 0, 1)
+        spike = cover(d, 0.004 + 0.008 * taper, px) * (yy > top - 0.1) * (yy < top)
+        out[..., :3] = out[..., :3] * (1 - stem[..., None]) + np.asarray((0.38, 0.45, 0.32)) * stem[..., None]
+        out[..., :3] = out[..., :3] * (1 - spike[..., None]) + np.asarray((0.46, 0.36, 0.70)) * spike[..., None]
+        out[..., 3] = np.maximum(out[..., 3], np.maximum(stem, spike))
+    return out
+
+
+def fence_vineyard_posts() -> np.ndarray:
+    """Vineyard headland: precast concrete post and four galvanised wires, 2.5 x 1.8 m."""
+    w, h = 1024, 512
+    xx, yy, px = grid(w, h, 2.5, 1.8)
+    post = ((xx < 0.07) & (yy < 1.78)).astype(float)
+    t = xx / 2.5
+    wires = sum(cover(np.abs(yy - (z - 0.03 * 4 * t * (1 - t))), 0.0025, px) for z in (0.6, 0.9, 1.25, 1.6))
+    shade = noise((h, w), 0.06) * np.where(post > 0, round_post(xx, 0.0, 0.07), 1.0)
+    return compose([(np.clip(wires, 0, 1), (0.60, 0.61, 0.60)), (post, (0.62, 0.61, 0.58))], shade)
+
+
+def fence_wire_square() -> np.ndarray:
+    """Orchard fence: chestnut post and galvanised square mesh (10 cm), 2.5 x 1.2 m."""
+    w, h = 1024, 512
+    xx, yy, px = grid(w, h, 2.5, 1.2)
+    grid_v = cover(np.abs((xx + 0.05) % 0.1 - 0.05), 0.002, px)
+    grid_h = cover(np.abs((yy + 0.05) % 0.1 - 0.05), 0.002, px)
+    mesh = np.clip(grid_v + grid_h, 0, 1) * (yy > 0.05) * (yy < 1.1)
+    post = (np.abs(xx - 0.06) < 0.05) & (yy < 1.18 - np.abs(xx - 0.06) * 0.6)
+    shade = noise((h, w), 0.08) * np.where(post, round_post(xx, 0.01, 0.11), 1.0)
+    return compose([(mesh, (0.58, 0.59, 0.58)), (post.astype(float), (0.40, 0.31, 0.22))], shade)
+
+
+def fence_cross() -> np.ndarray:
+    """Chestnut fence with a top rail and St Andrew's crosses, 2.5 x 1.1 m."""
+    w, h = 1024, 512
+    xx, yy, px = grid(w, h, 2.5, 1.1)
+    post = (np.abs(xx - 0.07) < 0.06) & (yy < 1.08)
+    rail = np.abs(yy - 0.98) < 0.05
+    lo, hi, x0, x1 = 0.12, 0.92, 0.13, 2.5
+    d1 = np.abs((yy - lo) - (xx - x0) * (hi - lo) / (x1 - x0)) / np.hypot(1, (hi - lo) / (x1 - x0))
+    d2 = np.abs((yy - hi) + (xx - x0) * (hi - lo) / (x1 - x0)) / np.hypot(1, (hi - lo) / (x1 - x0))
+    braces = (np.maximum(cover(d1, 0.035, px), cover(d2, 0.035, px)) * (xx > x0) * (yy > 0.05) * (yy < 1.0))
+    grain = noise((h, w), 0.12, smooth=0)
+    shade = grain * np.where(post, round_post(xx, 0.01, 0.13), 1.0)
+    return compose([(braces, (0.45, 0.39, 0.31)), (rail.astype(float), (0.47, 0.41, 0.33)),
+                    (post.astype(float), (0.40, 0.31, 0.22))], shade)
+
+
+def fence_chain() -> np.ndarray:
+    """Iron chain sagging between stone bollards (the bollards are boxes), 2.5 x 0.7 m."""
+    w, h = 1024, 512
+    xx, yy, px = grid(w, h, 2.5, 0.7)
+    t = np.clip((xx - 0.11) / (2.5 - 0.22), 0, 1)
+    centre = 0.58 - 0.16 * 4 * t * (1 - t)
+    link = (np.sin(xx / 0.03 * np.pi) > 0)
+    d = np.abs(yy - centre)
+    chain = cover(d, np.where(link, 0.012, 0.006), px) * (xx > 0.11) * (xx < 2.39)
+    return compose([(chain, (0.16, 0.15, 0.14))], noise((h, w), 0.1))
+
+
 # ------------------------------------------------------------------ props atlas
 FONT = {  # 5 x 7, rows top to bottom
     "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
@@ -412,6 +591,10 @@ def main() -> None:
     save(fence_bars_iron(), out / "fence_bars_iron.png")
     save(fence_wood(), out / "fence_wood.png")
     save(props_atlas(), out / "roadside_props.png")
+    # after the atlas: these draw from RNG too, and must not change the older textures
+    for make in (fence_ivy, fence_flowers, fence_laurel, fence_bramble, fence_lavender, fence_vineyard_posts,
+                 fence_wire_square, fence_cross, fence_chain):
+        save(make(), out / f"{make.__name__}.png")
 
 
 if __name__ == "__main__":

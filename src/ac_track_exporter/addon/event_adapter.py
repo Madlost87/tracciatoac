@@ -180,5 +180,5 @@ def build_event(points: list[Vec3], widths: tuple[float, ...]) -> dict[str, floa
                 box(f'red_light_{j}',x,-1.16,2.0+j*.3,.22,.025,.18,red)
         return math.degrees(math.atan2(direction.x,direction.y)) % 360
 
-    return {'start_bearing_deg': gate('START','AC_TIME_0'),
-            'finish_bearing_deg': gate('FINISH','AC_TIME_1'), 'banner_clearance_m': 4.65}
+    return {'start_bearing_deg': gate('START','AC_AB_START'),
+            'finish_bearing_deg': gate('FINISH','AC_AB_FINISH'), 'banner_clearance_m': 4.65}

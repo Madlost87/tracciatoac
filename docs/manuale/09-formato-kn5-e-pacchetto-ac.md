@@ -135,8 +135,8 @@ dummy actx_mizzole_castagne          radice, matrice identità
 ├── mesh SCENERY_… / CONTEXT_…       (centinaia di oggetti decorativi)
 ├── mesh 1WALL_proxy                 renderable = false
 ├── dummy AC_PIT_0                   helper: solo una matrice
-├── dummy AC_START_0
-└── dummy AC_TIME_0_L, AC_TIME_0_R, AC_TIME_1_L, AC_TIME_1_R
+├── dummy AC_START_0, AC_HOTLAP_START_0
+└── dummy AC_AB_START_L, AC_AB_START_R, AC_AB_FINISH_L, AC_AB_FINISH_R
 ```
 
 Regole applicate da `collect_document()` e `bake_mesh()`:
@@ -229,8 +229,9 @@ corregge per gli helper su cui compare l'auto: `AC_START_0` e `AC_PIT_0` vengono
 180°, perché secondo il commento nel codice "KN5 vehicle helpers face local +Z", cioè il −Y
 locale di Blender ([build_real_road.py:176-178](../../scripts/build_real_road.py#L176)).
 Controllato sul KN5 di Mizzole: l'asse +Z locale di `AC_START_0` e `AC_PIT_0` è allineato al
-senso di marcia; per i traguardi `AC_TIME_*` è il −Z (per loro conta la posizione della
-coppia L/R, l'orientamento non risulta rilevante, da verificare).
+senso di marcia; lo stesso vale per `AC_HOTLAP_START_0`, che ha la stessa rotazione. Per i
+traguardi `AC_AB_*` è il −Z (per loro conta la posizione della coppia L/R, l'orientamento non
+risulta rilevante, da verificare).
 
 Il sottocomando `road` e il circuito demo usano ancora la convenzione originale, senza la
 rotazione: con quei pacchetti l'auto potrebbe comparire girata (da verificare). Il
@@ -269,9 +270,10 @@ Il progetto definisce di suo anche `KERB`, `SAND` e `PIT`
 |---|---|---|---|
 | `AC_START_0` | sì, a ~34 m dalla partenza | posizione di partenza in griglia | ERROR se manca |
 | `AC_PIT_0` | sì, a ~31 m | piazzola dei box: l'auto compare qui in Pratica | ERROR se manca |
-| `AC_TIME_0_L` / `_R` | sì, a ~60 m, ai due lati della strada | prima linea di cronometraggio (via) | ERROR se manca o se è spaiato |
-| `AC_TIME_1_L` / `_R` | sì, 100 m prima della fine | seconda linea (arrivo) | |
-| `AC_HOTLAP_START_0` | **no** | partenza dell'hotlap | HINT `HELPER_HOTLAP_MISSING` |
+| `AC_AB_START_L` / `_R` | sì, a ~60 m, 1 m fuori dai due bordi | via del cronometraggio da A a B | ERROR `HELPER_AB_UNPAIRED` se manca un palo o la coppia d'arrivo |
+| `AC_AB_FINISH_L` / `_R` | sì, 100 m prima della fine | arrivo del cronometraggio da A a B | |
+| `AC_TIME_n_L` / `_R` | no (solo nei circuiti chiusi) | linee di cronometraggio del giro | ERROR `HELPER_TIME_MISSING` se non c'è né `AC_TIME_0` né la coppia A→B; `HELPER_TIME_UNPAIRED` se spaiato |
+| `AC_HOTLAP_START_0` | sì, sulla griglia (~34 m) | partenza dell'hotlap, dietro la via | HINT `HELPER_HOTLAP_MISSING` se manca |
 | `AC_OPEN_START_*`, `AC_OPEN_FINISH_*`, `AC_AUDIO_*`, `AC_CREW_*` | no | riconosciuti dal validatore, non usati | |
 
 L'adapter mette tutti gli helper direttamente sotto la radice; il validatore controlla che
@@ -280,10 +282,12 @@ non abbiano figli, che la scala sia 1 e che la numerazione parta da 0 senza buch
 Un nome `AC_*` non riconosciuto dà un avviso (`HELPER_UNKNOWN`): secondo l'exporter di moppius
 un nome sconosciuto può impedire il caricamento di altri oggetti.
 
-Il percorso è da A a B; come AC cronometri una sessione punto-punto con due coppie
-`AC_TIME` non è verificato dal codice (avviso `ROAD_OPEN_TIMING`). Il
-[LEGGIMI](../../release/LEGGIMI.md) indica quindi la sola Pratica: in assenza di
-`AC_HOTLAP_START_0`, come il gioco gestisca l'Hotlap è da verificare.
+Il percorso è da A a B e usa la convenzione delle cronoscalate pubblicate come mod (per
+esempio Trento–Bondone e Pikes Peak): `AC_AB_START_L/R` dopo la partenza, `AC_AB_FINISH_L/R`
+prima della fine e `AC_HOTLAP_START_0` dietro la via; nessuna porta `AC_TIME_n`. Il
+sottocomando `road` fa lo stesso per ogni strada aperta (via a 40 m, arrivo 30 m prima
+della fine) e tiene `AC_TIME_0` solo per i circuiti chiusi. Il vecchio avviso
+`ROAD_OPEN_TIMING` non esiste più.
 
 ## 9.9 Validazione
 
@@ -349,7 +353,8 @@ aggiunge `extension/ext_config.ini`:
 actx_mizzole_castagne/
 ├── actx_mizzole_castagne.kn5
 ├── data/
-│   └── surfaces.ini
+│   ├── surfaces.ini
+│   └── map.ini
 ├── extension/
 │   └── ext_config.ini
 ├── ui/
@@ -364,11 +369,12 @@ actx_mizzole_castagne/
 |---|---|---|
 | `actx_mizzole_castagne.kn5` | `write_kn5` | **AC**: modello 3D, fisica (dai nomi delle mesh), posizioni di partenza e cronometraggio. Con un solo KN5 dal nome uguale alla cartella non serve `models.ini` |
 | `data/surfaces.ini` | [surfaces.py](../../src/ac_track_exporter/track/surfaces.py) | **AC**: attrito, damping, suoni, effetti al volante e validità per il giro di ogni chiave. Sezioni `[SURFACE_0..2]` ordinate per chiave: `GRASS`, `ROAD`, `VERGE` |
-| `extension/ext_config.ini` | [build_real_road.py:412-428](../../scripts/build_real_road.py#L412) | **CSP** (ignorato senza CSP): `[GRASS_FX]` erba 3D sui prati, `[RAIN_FX]` superfici che si bagnano e niente pozzanghere, `[MATERIAL_ADJUSTMENT_0]` lucentezza dell'asfalto, `[CONDITION_0]` e `[LIGHT_0..7]` otto luci che si accendono al crepuscolo a Mizzole e Castagnè |
-| `ui/ui_track.json` | [ui.py](../../src/ac_track_exporter/track/ui.py) | **AC e Content Manager**: nome, descrizione con attribuzioni, tag, paese, città, `length` "7387", `width` "4.2-9.8", `pitboxes` "1", `run` "A to B", autore, versione. `length`, `width` e `pitboxes` sono stringhe |
+| `extension/ext_config.ini` | [build_real_road.py](../../scripts/build_real_road.py) e [mizzole_lighting.py](../../src/ac_track_exporter/track/mizzole_lighting.py) | **CSP** (ignorato senza CSP): `[GRASS_FX]` erba 3D sui prati, `[RAIN_FX]` superfici che si bagnano e niente pozzanghere, `[MATERIAL_ADJUSTMENT_0]` lucentezza dell'asfalto, `[LIGHT_POLLUTION]` di Verona, condizioni sul sole, una luce per lampione e lucetta, fuochi e fumogeni dei tifosi ([cap. 7](07-scenografia.md) §7.12) |
+| `ui/ui_track.json` | [ui.py](../../src/ac_track_exporter/track/ui.py) | **AC e Content Manager**: nome, descrizione con attribuzioni, tag, paese, città, `length` "7387", `width` "4.2-9.8", `pitboxes` "1", `run` "A to B", autore, versione. `length`, `width` e `pitboxes` sono stringhe. `geotags` (`["45.486085 N", "11.082858 E"]`, forma Kunos, da `format_geotags`) è l'origine della linea centrale: **CSP e Sol** lo usano per sole, luna e fuso orario |
 | `ui/preview.png` | segnaposto nella build; nel rilascio un render ([make_release.py](../../scripts/make_release.py) `--preview`) | **AC e CM**: immagine nella scelta del tracciato |
 | `ui/outline.png` | disegnato dall'alto dalle mesh `ROAD` (512 px, sfondo trasparente) | **AC e CM**: contorno del tracciato nel menu |
-| `map.png` | come sopra, 1024 px | **AC**: app della mappa in gioco. Senza `data/map.ini` scala e posizione non sono note al gioco: la mappa può risultare non allineata |
+| `map.png` | come sopra, 1024 px (lato lungo), margine 20 px, carreggiata ingrossata di 2 px per lato perché resti leggibile su 7 km | **AC**: app della mappa in gioco |
+| `data/map.ini` | `render_map_ini` in [package.py](../../src/ac_track_exporter/track/package.py), con lo stesso riquadro di `map.png` (`images.top_down_frame`) | **AC**: allinea `map.png` al mondo. `[PARAMETERS]` con `WIDTH`/`HEIGHT` (pixel), `MARGIN` 20, `SCALE_FACTOR` (metri per pixel), `MAX_SIZE` 1024, `X_OFFSET`/`Z_OFFSET` (pixel = (X o Z del mondo + offset) / scala), `DRAWING_SIZE` 10. Stesse chiavi delle mappe Kunos e dei mod di cronoscalata. Scritto solo se c'è almeno una mesh `ROAD` |
 | `ac_track_exporter.json` | manifest | **solo il progetto**: generatore, versione, slug, versione KN5, segnaposto, SHA-256 di ogni file. AC e CM lo ignorano (ipotesi: file sconosciuti nella cartella non danno problemi) |
 
 I PNG generati portano nel blocco `tEXt` il commento `placeholder generated by
@@ -453,10 +459,8 @@ un mod rifinito:
 | Mancante | Effetto | Note |
 |---|---|---|
 | `ai/fast_lane.ai`, `ai/pit_lane.ai` | niente avversari IA, niente linea ideale di guida; secondo la comunità servono anche ad alcune funzioni di sessione | si registrano in gioco; formato non documentato nel progetto ([track-folder-structure.md](../track-folder-structure.md), sezione "ai") |
-| `data/map.ini` | mappa in gioco forse non allineata | formato noto solo per via comunitaria, non generato |
 | `data/cameras.ini` e simili | nessuna telecamera TV per i replay | non generati |
 | `data/lighting.ini`, `data/groove.ini`, `data/audio_sources.ini` | valori predefiniti del gioco | non generati |
-| `AC_HOTLAP_START_0` | modalità Hotlap da verificare | §9.8 |
 | più `AC_PIT_n` / `AC_START_n` | una sola auto per sessione (`pitboxes: 1`) | |
 | texture DDS con mipmap | caricamento più pesante, possibile aliasing a distanza | [ADR 0005](../decisions/0005-textures-and-dds.md) |
 | LOD (`lodIn`/`lodOut`) | tutta la scenografia è sempre disegnata | tutti i nodi hanno 0/0 |

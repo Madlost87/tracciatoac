@@ -76,7 +76,7 @@ def build_scene(spec: SceneSpec | None = None) -> None:
 
     for h in spec.helpers:
         empty = bpy.data.objects.new(h.name, None)
-        empty.empty_display_type = "SINGLE_ARROW" if h.name.startswith("AC_TIME") else "ARROWS"
+        empty.empty_display_type = "SINGLE_ARROW" if h.name.startswith(("AC_TIME", "AC_AB_")) else "ARROWS"
         empty.empty_display_size = 2.0
         empty.location = h.location
         empty.rotation_euler = (0.0, 0.0, h.rotation_z)

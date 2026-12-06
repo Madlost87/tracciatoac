@@ -24,8 +24,9 @@ Severità:
 |---|---|---|
 | HELPER_START_MISSING | E | manca `AC_START_0` |
 | HELPER_PIT_MISSING | E | manca `AC_PIT_0` |
-| HELPER_TIME_MISSING | E | nessun gate `AC_TIME_n_L/R` (requisito MVP) |
-| HELPER_TIME_UNPAIRED | E | un gate ha solo `_L` o solo `_R` |
+| HELPER_TIME_MISSING | E | nessun gate di cronometraggio: né `AC_TIME_0_L/R` (giro) né `AC_AB_START/FINISH_L/R` (A→B) |
+| HELPER_TIME_UNPAIRED | E | un gate `AC_TIME_n` ha solo `_L` o solo `_R` |
+| HELPER_AB_UNPAIRED | E | cronometraggio A→B incompleto: servono `AC_AB_START_L`, `AC_AB_START_R`, `AC_AB_FINISH_L` e `AC_AB_FINISH_R`; con la coppia A→B gli `AC_TIME_n` sono facoltativi |
 | HELPER_HOTLAP_MISSING | H | manca `AC_HOTLAP_START_0` |
 | HELPER_GAP | W | numerazione non contigua da 0 |
 | HELPER_DUPLICATE | E | nome helper duplicato |
@@ -91,7 +92,6 @@ Severità:
 | CL_MIN_RADIUS | H | raggio di curva minimo (finestra di 10 m) |
 | CL_TIGHT_TURN | W | raggio < metà larghezza + 1 m: i bordi si piegano |
 | CL_SMOOTH_SHIFT / CL_SMOOTH_LARGE | H / W | scostamento introdotto dalla levigatura (> 1 m = avviso) |
-| ROAD_OPEN_TIMING | W | percorso A→B: cronometraggio non verificato |
 | ROAD_NO_WALLS | W | strada senza barriere |
 
 Errori bloccanti (eccezioni `OsmError` / `CenterlineError`, exit code 2): way mancanti, nodi mancanti,
@@ -105,7 +105,7 @@ larghezza non plausibile (< 2 m o > 30 m), file troppo grandi (> 200 MB), center
 
 ## Controlli non ancora implementati (candidati)
 - Helper `AC_START_n` sopra una superficie `ROAD`/`PIT` (raycast verticale sulle mesh fisiche).
-- Coppie `AC_TIME_n_L/R` ai lati opposti della strada.
+- Coppie `AC_TIME_n_L/R` e `AC_AB_*_L/R` ai lati opposti della strada.
 - Mesh fisiche con normali rivolte verso il basso.
 - Triangoli degeneri e vertici duplicati con UV identiche.
 - Budget di triangoli e draw call per nodo.

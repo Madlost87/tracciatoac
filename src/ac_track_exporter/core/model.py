@@ -195,3 +195,5 @@ class TrackMetadata:
     tags: tuple[str, ...] = ("circuit", "original")
     url: str = ""
     year: int | None = None
+    # WGS84 (lat, lon) in degrees; CSP/Sol use it for sun, moon and time zone.
+    geotags: tuple[float, float] | None = None

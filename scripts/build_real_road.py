@@ -23,6 +23,7 @@ from ac_track_exporter.core.diagnostics import Report  # noqa: E402
 from ac_track_exporter.geo.centerline import (  # noqa: E402
     centerline_from_route,
     continuous_grade,
+    forced_grade,
     gaussian_smooth,
     repair_bumps,
 )
@@ -118,6 +119,8 @@ def main() -> None:
     # Stretches the driver flagged as "dunes" in game: one continuous climb/descent each.
     climbs = [(float(a), float(b)) for a, b in cfg.get("continuous_grade_m", [])]
     elevations = continuous_grade(elevations, cl.spacing_m, climbs)
+    forced = [tuple(float(v) for v in item) for item in cfg.get("forced_grade_m", [])]
+    elevations = forced_grade(elevations, cl.spacing_m, forced)
     print(f"Continuous-grade stretches: {climbs}", flush=True)
     print(f"Elevation: {elevations[0]:.1f} -> {elevations[-1]:.1f} m", flush=True)
     datum = raw[0]
@@ -128,6 +131,7 @@ def main() -> None:
         "bump_min_radius_m": bump_radius,
         "bumps_repaired_m": [[round(a, 1), round(b, 1)] for a, b in bump_stretches],
         "continuous_grade_m": [[a, b] for a, b in climbs],
+        "forced_grade_m": [list(item) for item in forced],
         "attribution": (
             "© OpenStreetMap contributors (ODbL 1.0); "
             "Regione del Veneto – L.R. n. 28/76 – Formazione della Carta Tecnica Regionale (IODL 2.0)"
@@ -179,8 +183,8 @@ def main() -> None:
     tangent,normal = _frames(cl.points,False)[finish_i]
     helpers = []
     for h in spec.helpers:
-        if h.name in ('AC_START_0','AC_PIT_0'):
-            target_s = 34.0 if h.name == 'AC_START_0' else 31.0
+        if h.name in ('AC_START_0','AC_PIT_0','AC_HOTLAP_START_0'):
+            target_s = 31.0 if h.name == 'AC_PIT_0' else 34.0
             sample_s = 0.0
             spawn_i = 1
             for j,(a,b) in enumerate(zip(cl.points,cl.points[1:],strict=False)):
@@ -194,9 +198,9 @@ def main() -> None:
             # KN5 vehicle helpers face local +Z, corresponding to Blender local -Y.
             h = SpecHelper(h.name,(p[0]+n[0]*lateral,p[1]+n[1]*lateral,p[2]+.4),
                            math.atan2(-t[0],t[1]) + math.pi)
-        if h.name in ('AC_TIME_0_L','AC_TIME_0_R','AC_TIME_1_L','AC_TIME_1_R'):
+        if h.name in ('AC_AB_START_L','AC_AB_START_R','AC_AB_FINISH_L','AC_AB_FINISH_R'):
             gate_i = finish_i
-            if h.name.startswith('AC_TIME_0'):
+            if h.name.startswith('AC_AB_START'):
                 gate_s = 0.0
                 for j,(a,b) in enumerate(zip(cl.points,cl.points[1:],strict=False)):
                     gate_s += math.dist(a[:2],b[:2])
@@ -370,11 +374,26 @@ def main() -> None:
     roadside_stats["fences"] = place_fences(cl.points, widths, index.nearest)
     roadside_stats["furniture"] = place_furniture(cl.points, widths, index.nearest)
     print(f"Fences: {roadside_stats['fences']}", flush=True)
+    night_sources = roadside_stats["furniture"].pop("night", []) if roadside_stats["furniture"] else []
     print(f"Furniture: {roadside_stats['furniture']}", flush=True)
+    print(f"Night light sources: {len(night_sources)}", flush=True)
     from ac_track_exporter.addon.vegetation_adapter import impostor_vegetation
 
     vegetation_stats = impostor_vegetation(cl.points, widths, index.nearest)
     print(f"Vegetation: {vegetation_stats}", flush=True)
+    from mathutils import Vector
+
+    from ac_track_exporter.addon.fence_adapter import ground_bvh
+    from ac_track_exporter.addon.impostors import ground_card_feet
+
+    # Last vegetation step: no tree, olive or bush card hangs in the air on a slope.
+    feet_bvh = ground_bvh()
+
+    def ground_z(x: float, y: float) -> float | None:
+        hit = feet_bvh.ray_cast(Vector((x, y, 10000)), Vector((0, 0, -1)), 20000)[0]
+        return None if hit is None else float(hit.z)
+
+    print(f"Card feet: {ground_card_feet(ground_z)}", flush=True)
     from ac_track_exporter.addon.horizon_adapter import horizon_skirt
 
     def background_height(x: float, y: float) -> float | None:
@@ -442,7 +461,7 @@ def main() -> None:
 
         template = Path(__file__).resolve().parents[1] / "assets/mizzole-csp.ini"
         config_bytes = (template.read_text(encoding="ascii").rstrip() + "\n"
-                        + night_config(cl.points, widths)).encode("ascii")
+                        + night_config(cl.points, widths, night_sources)).encode("ascii")
         config_path.write_bytes(config_bytes)
         manifest_path = package / "ac_track_exporter.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

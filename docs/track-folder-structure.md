@@ -6,12 +6,13 @@
 content/tracks/<slug>/
 ├── <slug>.kn5                 modello (KN5 v5)
 ├── data/
-│   └── surfaces.ini           superfici fisiche usate dalle mesh (WALL escluso)
+│   ├── surfaces.ini           superfici fisiche usate dalle mesh (WALL escluso)
+│   └── map.ini                allinea map.png al mondo (solo se c'è una mesh ROAD)
 ├── ui/
 │   ├── ui_track.json          metadati per menu e Content Manager
 │   ├── preview.png            PLACEHOLDER (vista dall'alto della strada)
 │   └── outline.png            contorno della strada, sfondo trasparente (PLACEHOLDER)
-├── map.png                    mappa dall'alto (PLACEHOLDER, senza map.ini)
+├── map.png                    mappa dall'alto (PLACEHOLDER)
 └── ac_track_exporter.json     manifest: generatore, versione, sha256 dei file, placeholder
 ```
 
@@ -57,7 +58,8 @@ VIBRATION_LENGTH=0
 ### `ui/ui_track.json`
 Campi: `name`, `description`, `tags`, `country`, `city`, `length`, `width`, `pitboxes`, `run`,
 `author`, `version`, più `url` e `year` opzionali. `length`, `width` e `pitboxes` sono stringhe
-(KIN e circuiti Kunos, P). `geotags` è omesso nell'MVP.
+(KIN e circuiti Kunos, P). `geotags` (`["45.486085 N", "11.082858 E"]`) è scritto quando il
+progetto ha un'origine geografica: CSP e Sol lo usano per sole, luna e fuso orario.
 
 ### Immagini
 | File | Uso | Dimensioni nell'MVP |
@@ -66,9 +68,9 @@ Campi: `name`, `description`, `tags`, `country`, `city`, `length`, `width`, `pit
 | `ui/outline.png` | contorno nel menu | lato maggiore 512 px, trasparente |
 | `map.png` | app mappa in gioco | lato maggiore 1024 px |
 
-`map.png` senza `data/map.ini` probabilmente non viene allineata correttamente dall'app mappa.
-Il formato di `map.ini` (WIDTH, HEIGHT, MARGIN, SCALE_FACTOR, X_OFFSET, Z_OFFSET,
-DRAWING_SIZE) è noto solo per via comunitaria (H) e non viene generato finché non sarà verificato.
+`data/map.ini` allinea `map.png` al mondo: `[PARAMETERS]` con WIDTH, HEIGHT, MARGIN,
+SCALE_FACTOR, MAX_SIZE, X_OFFSET, Z_OFFSET, DRAWING_SIZE, calcolati sullo stesso riquadro della
+mappa (`package.render_map_ini`). Dettagli nel manuale, capitolo 09.
 
 ## Non prodotti dall'MVP (documentati)
 

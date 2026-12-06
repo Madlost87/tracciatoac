@@ -74,7 +74,7 @@ per rallentare ([ADR 0014](../decisions/0014-real-road-joins-and-event.md),
 | Triangoli nel KN5 | **472.140** | [rapporto del 5 dicembre](../test-reports/2026-12-04-surfaces-olives-walls.md) |
 | Dimensione del KN5 | **98.197.732 byte** (~98 MB; texture PNG incorporate) | build di rilascio |
 | Progetto Blender | 212 oggetti, 206 mesh, 68 materiali, 62 immagini incorporate (64 nella build locale, 2 orfane) | `.blend` di rilascio |
-| Rilievo Street View | 15 tratti di guardrail, 35 tratti di recinzione, 74 elementi di arredo, 52 tratti di segnaletica orizzontale | righe dei JSON in `assets/mizzole-*-streetview.json` |
+| Rilievo Street View | 15 tratti di guardrail, 35 tratti di recinzione, 74 elementi di arredo (190 righe con luci, evento e sponsor aggiunti), 52 tratti di segnaletica orizzontale | righe dei JSON in `assets/mizzole-*-streetview.json` |
 | Test automatici | 212 passati, 1 saltato | pytest |
 
 Per la segnaletica il conteggio è la somma delle liste del file
@@ -96,11 +96,11 @@ l'elenco.
 | **Vegetazione** | sagome incrociate a X ("impostor") ricavate da modelli CC0 di Poly Haven: ~1.060 ulivi in filari, latifoglie, boschetti tra i campi, boschi di sfondo, siepi, cespugli, erba alta in banchina, vigneti |
 | **Muri** | muri a secco rilevati a 1,3, 1,7, 3,1, 4,9 e 7,3 km; muri in sasso e intonacati nel paese di partenza; edifici semplificati dalle impronte OSM |
 | **Guardrail** | 15 tratti a doppia onda, posizionati dal rilievo |
-| **Recinzioni** | 35 tratti, ~2,5 km, quattro tipi: rete romboidale verde, pannelli elettrosaldati, ringhiera a sbarre (spesso su muretto), staccionata o paletti con fili |
-| **Arredo stradale** | 74 elementi: lampioni, delineatori di curva, cartelli di località, pericolo e direzione, cassonetti, campane del vetro, bidoni, cestini, panchine, armadi tecnici, specchio parabolico, capitello votivo |
+| **Recinzioni** | 35 tratti, ~2,5 km, quattro tipi: rete romboidale verde, pannelli elettrosaldati, ringhiera a sbarre (spesso su muretto), staccionata o paletti con fili; in più dieci moduli di confine (muri con edera, aiuole, lauro, pali di vigneto, staccionate, rovi, paracarri…) su ~2,5 km di prati aperti |
+| **Arredo stradale** | lampioni, delineatori di curva, cartelli di località, pericolo e direzione, cassonetti, campane del vetro, bidoni, cestini, panchine, armadi tecnici, specchio parabolico, capitello votivo; per l'evento lucette LED nelle curve pericolose, bidoni col fuoco e fumogeni dei tifosi, 16 cartelloni degli sponsor (190 righe in tutto) |
 | **Segnaletica orizzontale** | mezzeria e bordi tratto per tratto come nelle foto, due attraversamenti pedonali, bande trasversali prima di Castagnè; Via Bisano senza strisce, come nella realtà |
 | **Collisioni** | una mesh invisibile (`1WALL_proxy`) per guardrail, muri, facciate, recinzioni vicine, tronchi, cassonetti e armadi; paletti per i lampioni |
-| **CSP** | `extension/ext_config.ini` con erba GrassFX, pioggia RainFX (asfalto bagnato in modo uniforme, niente pozzanghere; superfici naturali sempre opache) e otto luci |
+| **CSP** | `extension/ext_config.ini` con erba GrassFX, pioggia RainFX (asfalto bagnato in modo uniforme, niente pozzanghere; superfici naturali sempre opache), una luce per ognuno dei 79 lampioni accesa al crepuscolo, fuochi e fumogeni, bagliore di Verona nel cielo notturno; `geotags` in `ui_track.json` per sole e luna |
 
 ![Strisce pedonali a 1122 m sulla SP35, con guardrail, delineatore e cartello di pericolo](img/strisce-1122m.jpg)
 
@@ -113,10 +113,9 @@ con CSP 0.2.7 e il meteo Sol. Restano questi limiti, quasi tutti dichiarati anch
 | Limite | Dettaglio |
 |---|---|
 | Nessuna linea per l'IA | manca `ai/fast_lane.ai`: niente avversari, si guida da soli |
-| Nessun `data/map.ini` | la mappa in gioco può risultare non allineata |
 | Larghezze stimate | dalle classi della viabilità regionale (3,2–8,5 m), 2,8 m stimati a vista su Via Bisano, poi **moltiplicate per 1,5** per renderle guidabili: la strada è più larga di quella vera |
-| Una sola piazzola | `pitboxes: 1`; modalità consigliata Pratica. Hotlap: **da verificare**, perché la build segnala l'assenza dell'helper `AC_HOTLAP_START_0` |
-| Cronometraggio A–B | START e FINISH esistono; il comportamento completo della sessione è **da verificare** |
+| Una sola piazzola | `pitboxes: 1`; c'è `AC_HOTLAP_START_0` sulla griglia, Hotlap **da verificare** in gioco |
+| Cronometraggio A–B | `AC_AB_START`/`AC_AB_FINISH` (convenzione dei mod di cronoscalata) e `data/map.ini` dalla build del 6 dicembre 2026; il comportamento completo della sessione è **da verificare** |
 | Texture PNG | incorporate nel KN5 senza mipmap DDS: file grande; la conversione in DDS è prevista ([ADR 0005](../decisions/0005-textures-and-dds.md)) |
 | Scenografia indicativa | edifici a volumi semplici, posizioni di muri, pali e arredo "aggiunto" indicative; profilo delle colline lontane approssimato oltre il DTM |
 | Prestazioni | FPS in VR e collisioni dipendono dalla configurazione; nessuna misura sistematica |

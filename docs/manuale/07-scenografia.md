@@ -67,9 +67,10 @@ lavorano direttamente sulla scena.
 | 12 | Muri a secco | `drystone_walls` – [build_real_road.py:338](../../scripts/build_real_road.py) | Blender |
 | 13 | Portali di partenza/arrivo, Bar Sport | `build_event` – [build_real_road.py:339](../../scripts/build_real_road.py) | Blender |
 | 14 | Rifinitura del tratto campione 0–520 m | `refine_sample_section` – [build_real_road.py:343](../../scripts/build_real_road.py) | Blender |
-| 15 | Recinzioni | `place_fences` – [build_real_road.py:349](../../scripts/build_real_road.py) | Blender |
-| 16 | Arredo stradale | `place_furniture` – [build_real_road.py:350](../../scripts/build_real_road.py) | Blender |
-| 17 | Vegetazione a impostor (alberi, ulivi, boschetti, siepi, erba) | `impostor_vegetation` – [build_real_road.py:355](../../scripts/build_real_road.py) | Blender |
+| 15 | Recinzioni e moduli di confine | `place_fences` – [build_real_road.py:374](../../scripts/build_real_road.py) | Blender |
+| 16 | Arredo stradale, luci, evento, sponsor (restituisce le sorgenti `night`) | `place_furniture` – [build_real_road.py:375](../../scripts/build_real_road.py) | Blender |
+| 17 | Vegetazione a impostor (alberi, ulivi, boschetti, siepi, erba) | `impostor_vegetation` – [build_real_road.py:382](../../scripts/build_real_road.py) | Blender |
+| 17b | Piedi delle carte vegetali sotto il terreno | `ground_card_feet` – [build_real_road.py:396](../../scripts/build_real_road.py) | Blender |
 | 18 | Gonna d'orizzonte | `horizon_skirt` – [build_real_road.py:365](../../scripts/build_real_road.py) | Blender |
 | 19 | Collisioni invisibili | `collision_proxies` – [build_real_road.py:369](../../scripts/build_real_road.py) | Blender |
 | 20 | Smooth shading, materiali alpha-test, nodi proxy nascosti, `surfaces.ini`, `ext_config.ini` | [build_real_road.py:372-428](../../scripts/build_real_road.py) | export |
@@ -244,6 +245,16 @@ Oggetti creati: `SCENERY_impostor_trees_0..2`, `SCENERY_impostor_trees_olive_0..
 ogni pianta è in [impostors.py:19-22](../../src/ac_track_exporter/addon/impostors.py)
 (`FULL`, quattro arbusti `BUSHES` nell'atlante 2×2, `GRASS_STRIP`, quattro `WEEDS`).
 
+**Piedi a terra.** Una carta incrociata è piantata in piano alla quota del suo centro: sui
+pendii il bordo a valle restava sospeso e mostrava il taglio dell'immagine (radici "di
+cartone"). Come ultimo passo della vegetazione `build_real_road.py` chiama
+`ground_card_feet` ([impostors.py](../../src/ac_track_exporter/addon/impostors.py)): per ogni
+carta dei materiali in `GROUNDED_MATERIALS` (alberi, ulivi, arbusti, erba di banchina; non
+recinzioni né muri) i due angoli bassi scendono 15 cm sotto il terreno trovato con un raggio
+verticale. Gli angoli si muovono solo verso il basso e la cima resta dov'era. Mizzole:
+42.578 carte, 36.693 angoli abbassati, nessuna carta più sospesa (prima era sospeso ~27 %
+degli angoli degli ulivi, fino a 2 m). Nel log: `Card feet: {...}`.
+
 ![Recinzioni, rete parapalloni e vegetazione a 5240 m](img/recinzioni-5240m.jpg)
 
 ### Boschi e campi di sfondo (backdrop_adapter)
@@ -321,10 +332,50 @@ fili sottili). Build: 2.462,8 m, 987 campate, 4.854 triangoli.
 
 ![Ringhiera a sbarre su muretto a Pian di Castagnè, 4860 m](img/ringhiera-4860m.jpg)
 
+### Moduli di confine sui prati aperti (boundary_modules)
+
+Dove la banchina dava su un prato vuoto, la strada sembrava tagliata nel nulla.
+[boundary_modules.py](../../src/ac_track_exporter/track/boundary_modules.py) definisce dieci
+moduli di confine; ogni riga di
+[mizzole-boundaries.json](../../assets/mizzole-boundaries.json) nomina un modulo, un tratto
+e un lato, e `expand` la trasforma in normali righe di recinzione che `fence_adapter`
+disegna con lo stesso codice (carte che seguono il terreno, muretti di un materiale a
+scelta con `base_material`, paracarri in pietra).
+
+| Modulo | Contesto | Parti |
+|---|---|---|
+| `muro_edera` | case | muro in pietra 1,2 m + edera (morbida) |
+| `muretto_cancellata` | case | muretto intonacato 0,6 m + ringhiera `bars_iron` |
+| `aiuola` | case | cordolo 0,15 m + due file di fiori (tutto morbido) |
+| `siepe_lauro` | case | due file di lauro potato, 1,6 m |
+| `vigneto_pali` | vigneti | pali in cemento con quattro fili, 1,8 m |
+| `rete_pali_legno` | frutteti, uliveti | pali di castagno e rete quadra, 1,2 m |
+| `muretto_secco_lavanda` | uliveti | muro a secco 0,6 m + lavanda (morbida) |
+| `staccionata_croce` | campagna | staccionata con croci di Sant'Andrea, 1,1 m |
+| `siepe_spontanea` | campagna | due file di rovi e sambuco (morbide) |
+| `paracarri_catena` | campagna | paracarri in pietra 0,7 m + catena (morbida) |
+
+Il file si genera una volta con [plan_boundaries.py](../../scripts/plan_boundaries.py) e poi
+si ritocca a mano. I 20 tratti di prato aperto (nessuna recinzione, muro, siepe, vigna,
+guardrail o albero entro 8 m dal bordo per almeno 40 m) sono stati misurati sulla scena
+costruita e classificati con il `landuse` OSM (vigneto, frutteto) e la distanza dalla casa
+più vicina (≤ 25 m: case). Nessuna parte sta a meno di 1,2 m dal bordo (`MIN_EDGE_M`,
+errore se violato); all'esterno delle curve (più di 15° in 40 m) il modulo si sposta di 1 m
+in più. Mizzole: 71 righe, ~2,5 km (113 righe di recinzione dopo `expand`).
+
+Le parti morbide (edera, fiori, lavanda, rovi, catena, cordolo delle aiuole) diventano
+`SCENERY_boundary_soft_*` e non hanno collisione; muri, ringhiere, lauro, pali e
+staccionate restano `SCENERY_fence_*` / `SCENERY_fence_base_<materiale>` e ricevono la
+parete `1WALL_proxy` come le recinzioni. Le nove texture nuove (`fence_ivy`,
+`fence_flowers`, `fence_laurel`, `fence_bramble`, `fence_lavender`, `fence_vineyard_posts`,
+`fence_wire_square`, `fence_cross`, `fence_chain`) sono originali, generate da
+[make_roadside_textures.py](../../scripts/make_roadside_textures.py); i materiali
+vegetali e di legno sono in `ROUGH_MATERIALS` del file CSP.
+
 ### Arredo stradale (furniture_adapter, props_atlas)
 
 [furniture_adapter.py:161](../../src/ac_track_exporter/addon/furniture_adapter.py) legge
-[mizzole-furniture-streetview.json](../../assets/mizzole-furniture-streetview.json) (74
+[mizzole-furniture-streetview.json](../../assets/mizzole-furniture-streetview.json) (190
 righe) e costruisce scatole e prismi low-poly, tutti mappati su un unico atlante
 `roadside_props.png` 512 px. Le regioni dell'atlante (cartelli di località, specchio,
 capitello, cassonetto, ecc.) e 16 campioni di colore piatto sono in
@@ -332,10 +383,38 @@ capitello, cassonetto, ecc.) e 16 campioni di colore piatto sono in
 
 | Oggetto | Contenuto | Collisione |
 |---|---|---|
-| `SCENERY_props_heavy` | cassonetti, campane del vetro, armadi tecnici, capitello | pareti `1WALL` entro 9 m |
-| `SCENERY_pole_lamps` | pali dei lampioni (6 m) | paletti ottagonali entro 7 m |
-| `SCENERY_props_light` | cartelli, pali, bidoni, panchine, specchio, teste dei lampioni | nessuna |
+| `SCENERY_props_heavy` | cassonetti, campane del vetro, armadi tecnici, capitello, bidoni col fuoco | pareti `1WALL` entro 9 m |
+| `SCENERY_pole_lamps` | pali dei lampioni (8 m) | paletti ottagonali entro 7 m |
+| `SCENERY_props_light` | cartelli, pali, bidoni, panchine, specchio, teste dei lampioni, paletti delle lucette e degli sponsor | nessuna |
 | `SCENERY_props_chevrons` | delineatori di curva 60 × 60 cm | nessuna |
+| `SCENERY_props_led_red`, `SCENERY_props_led_green` | lenti delle lucette degli organizzatori (materiali `mat_led_red`, `mat_led_green`) | nessuna |
+| `SCENERY_props_fire_glow` | braci nei bidoni dei tifosi (`mat_fire_glow`) | nessuna |
+| `SCENERY_props_sponsor_<variante>` | cartelloni degli sponsor (`mat_sponsor_<variante>`) | nessuna |
+
+Tipi legati all'evento e alla notte:
+
+- `lamp`: palo di 8 m, braccio verso la strada lungo `variant` metri (0,7 se vuoto), testa a
+  ~7,8 m. 79 lampioni (7 visti su Street View, 72 aggiunti per la notte), al massimo ~110 m
+  l'uno dall'altro;
+- `led`: lucetta degli organizzatori su un paletto da 1 m, lente di 10 cm; `variant` `red`
+  (all'esterno della curva, lampeggia) o `green` (all'interno, fissa). 12 lucette in 6 curve
+  pericolose;
+- `fire_barrel`: fusto da 200 l aperto con le braci 10 cm sotto il bordo. 10 bidoni
+  all'interno delle curve dove stanno i tifosi;
+- `flare`: fumogeno acceso da un tifoso; `variant` `red`, `pink`, `yellow`, `green` o `blue`.
+  **Non disegna mesh**: segna solo il punto dove CSP disegna fumo e luce (§7.12). 12 fumogeni
+  accanto ai bidoni e all'arrivo;
+- `sponsor`: `md_banner` (Carrozzeria Autofficina Revisioni MD) e `sempre_se` (Gruppo
+  Sempre Se' Mizzole) sono striscioni 2,6 × 1,3 m legati a due paletti di legno, bordo basso
+  a 0,35 m, lungo la banchina e girati di 25° verso chi arriva; `md_logo` è un cartello
+  quadrato di 0,9 m su un palo di 2,35 m. Ogni variante ha il suo materiale con la texture
+  di [assets/sponsors/](../../assets/sponsors/README.md); il retro usa il colore del bordo
+  della stampa. 16 cartelloni a partenza, arrivo e vicino ai tifosi, all'interno delle curve.
+
+Per lampioni, lucette, bidoni e fumogeni `place_furniture` restituisce anche la lista
+`night`: dove è finita la sorgente di luce (sotto la testa del lampione, sulla lente, sopra
+il bidone, all'altezza della mano), così le luci CSP coincidono con le mesh anche quando la
+riga viene spostata per evitare un ostacolo.
 
 Regole di posa: il punto è a `gap_m` (default 1,5 m) oltre il bordo; se è troppo vicino a
 un'altra strada (meno di 0,3 m oltre il suo bordo) o tocca un ostacolo (case, muri, muri a
@@ -346,7 +425,8 @@ dal punto della strada 20 m prima; i pannelli stanno 5 cm davanti ai pali. Il ca
 pericolo "curva" e le frecce dei delineatori si specchiano da soli secondo il verso della
 curva nei 40 m successivi (`turn_at`). I delineatori usano il materiale
 `mat_curve_chevron` creato da `add_distant_props`: se quel materiale manca, restano solo i
-paletti. Build: 74 elementi, nessuno saltato o spostato, 1.744 triangoli.
+paletti. Build del 6 dicembre 2026, prima di sponsor e fumogeni: 162 elementi, nessuno
+saltato, 9 spostati, 4.564 triangoli (con 74 elementi erano 1.744).
 
 ![Cartello di località CASTAGNÈ](img/cartello-castagne.jpg)
 
@@ -363,7 +443,7 @@ Le posizioni sono **indici di campione** scritti nel codice (vedi §7.14). Mater
 
 [event_adapter.py:14](../../src/ac_track_exporter/addon/event_adapter.py) costruisce, con
 materiali originali, i portali `SCENERY_START_*` e `SCENERY_FINISH_*` esattamente sui
-traguardi `AC_TIME_0` (60 m) e `AC_TIME_1` (100 m prima della fine): pilastri, striscione
+traguardi `AC_AB_START` (60 m) e `AC_AB_FINISH` (100 m prima della fine): pilastri, striscione
 alto 5,15 m, scacchiera a terra, transenne bianche e rosse, semaforo e freccia alla
 partenza. A Mizzole aggiunge il fronte del "Bar Sport" con insegna, un muretto con
 staccionata e un albero d'ombra (`SCENERY_Mizzole_*`).
@@ -457,17 +537,46 @@ coda le luci notturne e aggiorna l'hash nel manifest.
 | `[GRASS_FX]` | erba 3D di CSP su `mat_grass`, `mat_grass_dry`, `mat_grass_uplands`, `mat_sample_meadow`, `mat_backdrop_meadow`; l'erba non cresce sotto asfalti, facciate e `mat_stone` (`OCCLUDING_MATERIALS`) |
 | `[RAIN_FX]` | `PUDDLES_MATERIALS` vuoto: le pozzanghere riflettevano il cielo e sembravano buchi nell'asfalto. `SOAKING_MATERIALS`: asfalti, vernice, prati, banchina, sfondo, tetti, muri. `ROUGH_MATERIALS`: ogni superficie naturale, alberi, arbusti, vigna, cipressi e staccionata, perché sotto la pioggia non diventino lucidi |
 | `[MATERIAL_ADJUSTMENT_0]` | asfalti con `ksSpecular` 0,045 e `ksSpecularEXP` 18 |
-| `[CONDITION_0]` + `[LIGHT_n]` | generate da [mizzole_lighting.py:23](../../src/ac_track_exporter/track/mizzole_lighting.py): otto luci calde a 5,7 m d'altezza, 1,1 m oltre il bordo, accese al crepuscolo secondo l'altezza del sole (`ACTX_MIZZOLE_TWILIGHT`); quattro a Mizzole (8–90 m) e quattro a Castagnè (7268–7364 m). I tratti di campagna restano bui |
+| `[LIGHT_POLLUTION]` | bagliore del cielo di Verona (centro città a ~7 km a ovest e ~5 km a sud dell'origine), letto da Sol per il cielo notturno |
+| `[CONDITION_0..2]` | `ACTX_MIZZOLE_TWILIGHT` (altezza del sole, LUT 83° → 94°, dove 90° è l'orizzonte), `ACTX_MIZZOLE_LED_BLINK` (stessa curva, lampeggio 0,8 Hz), `ACTX_MIZZOLE_FLAME` (sempre attiva, tremolio) |
+| `[LIGHT_n]` | due luci fisse sui portali di partenza e arrivo, poi una per ogni lampione (79, portata 40 m, `SPOT` 140, colore caldo) e una per ogni lucetta LED (12, rossa o verde, portata 8 m) |
+| `[MATERIAL_ADJUSTMENT_1..3]` | `ksEmissive` acceso di notte su `mat_led_red` (lampeggia), `mat_led_green` e sulle braci `mat_fire_glow` (tremola) |
+| `[INCLUDE: common/particles_track.ini]` | modelli di particelle di CSP |
+| `[ACTX_FIRE_k : Particles_Bonfire]` | un fuoco per ogni bidone dei tifosi (10): fiamma, fumo, scintille e luce tremolante di ~10 m, sempre acceso |
+| `[ACTX_FLARE_k : Particles_Flare]` | un fumogeno per ogni riga `flare` (12) con `Position` e `Color`: fumo colorato, scintille, luce tremolante di 12 m, giorno e notte |
 
-Sotto sei di queste luci `furniture_adapter` mette un lampione con `source: placed`, così
-la luce ha un palo. Se si aggiunge o rinomina un materiale, va aggiunto a mano qui: i nomi
-non vengono controllati dalla build.
+Le sezioni dopo `[MATERIAL_ADJUSTMENT_0]` sono generate da
+[mizzole_lighting.py](../../src/ac_track_exporter/track/mizzole_lighting.py) (`night_config`)
+con le posizioni restituite da `place_furniture` (§7.7): ogni luce sta sulla sua mesh. Solo
+se il file d'arredo non ha lampioni la build ricade sulle otto luci fisse di prima, a 5,7 m
+d'altezza nei due borghi (`_GANTRIES` + `_LIGHTS`).
+
+**Quando si accendono.** La condizione segue l'angolo del sole dallo zenit: spente fino a
+83° (sole 7° sopra l'orizzonte), al 25 % a 88°, piene a 94° (sole 4° sotto), con un
+ritardo (`LAG`) per non lampeggiare. Orari calcolati per Mizzole (accensione → piena / piena
+fino a → spegnimento):
+
+| Data | Sera | Mattina |
+|---|---|---|
+| 6 dicembre | 15:37 → 16:54 | 07:20 → 08:37 |
+| 21 marzo | 17:45 → 18:48 | 06:00 → 07:02 |
+| 21 giugno | 20:16 → 21:31 | 05:05 → 06:20 |
+| 21 settembre | 18:31 → 19:34 | 06:44 → 07:47 |
+
+Bidoni e fumogeni non dipendono dal sole: bruciano sempre. **Luna**: Sol segue la data vera
+grazie ai `geotags` di `ui_track.json` (cap. 9); il 6 dicembre 2026 è una falce calante al
+7 % che la sera non è ancora sorta, la luna piena cade tra il 22 e il 24 dicembre 2026.
+**Fari delle auto**: nulla nel tracciato li disattiva; si accendono con il tasto L.
+
+Se si aggiunge o rinomina un materiale, va aggiunto a mano qui: i nomi non vengono
+controllati dalla build.
 
 ## 7.13 Texture: originali, procedurali, CC0
 
 | Gruppo | Origine | Script |
 |---|---|---|
-| Recinzioni e atlante dell'arredo (`assets/props/`) | originali, disegnate con numpy da forme semplici | [make_roadside_textures.py](../../scripts/make_roadside_textures.py) |
+| Recinzioni, moduli di confine e atlante dell'arredo (`assets/props/`) | originali, disegnate con numpy da forme semplici | [make_roadside_textures.py](../../scripts/make_roadside_textures.py) |
+| Cartelloni degli sponsor (`assets/sponsors/`) | scritte e loghi degli sponsor dell'evento, marchi dei titolari, **esclusi dalla licenza del progetto** ([README](../../assets/sponsors/README.md)) | [make_sponsor_textures.py](../../scripts/make_sponsor_textures.py) |
 | Asfalti, prato grande, banchina, muro a secco (`assets/surfaces/`) | derivate da foto **CC0 Poly Haven** (`asphalt_04`, `worn_asphalt`, `road_damaged`, `sparse_grass`, `gravel_ground_01`, `stacked_stone_wall`) e dal prato di `meadow_tile.png` | [prepare_surface_textures.py](../../scripts/prepare_surface_textures.py) |
 | `road_paint.png` | procedurale (rumore), stesso script | idem |
 | Impostor di piante (`assets/vegetation/`) | render di modelli **CC0 Poly Haven** (`tree_small_02`, `shrub_01`, `shrub_02`, `grass_medium_01`, `island_tree_02`, `island_tree_03`) | [bake_vegetation_impostors.py](../../scripts/bake_vegetation_impostors.py) |
@@ -483,7 +592,12 @@ I sorgenti CC0 stanno fuori dal repository (`track-sources/textures/polyhaven/`,
 |---|---|---|---|
 | `mizzole-csp.ini` | 1.850 | — | modello di `ext_config.ini` (§7.12) |
 | `mizzole-fences-streetview.json` | 6.478 | — | rilievo recinzioni, 35 righe |
-| `mizzole-furniture-streetview.json` | 10.699 | — | rilievo arredo, 74 righe |
+| `mizzole-furniture-streetview.json` | — | — | rilievo arredo più luci, lucette, bidoni, fumogeni e sponsor, 190 righe |
+| `mizzole-boundaries.json` | — | — | moduli di confine sui prati aperti, 71 righe |
+| `props/fence_ivy.png`, `fence_flowers.png`, `fence_laurel.png`, `fence_bramble.png`, `fence_lavender.png`, `fence_vineyard_posts.png`, `fence_wire_square.png`, `fence_cross.png`, `fence_chain.png` | 628.632–928.071 | 1024×512 | moduli di confine, alpha (vedi `props/README.md`) |
+| `sponsors/README.md` | — | — | origine e uso dei loghi degli sponsor |
+| `sponsors/sponsor_md_banner.png`, `sponsor_sempre_se.png` | 162.510 / 337.686 | 1024×512 | striscioni 2:1 |
+| `sponsors/sponsor_md_logo.png` | 107.938 | 512×512 | cartello quadrato |
 | `mizzole-guardrails-streetview.json` | 2.888 | — | rilievo guardrail, 15 righe |
 | `mizzole-markings-streetview.json` | 1.851 | — | rilievo segnaletica |
 | `props/README.md` | 1.045 | — | descrizione texture di recinzioni e arredo |
@@ -580,6 +694,8 @@ in **indici di campione** (un campione ≈ 2 m).
 | Zone del tratto campione (`SECTION_M`, `VILLAGE`, `BRIDGE`, `LANE_END`, `ORCHARD_END`), alberi ripariali | [sample_section.py:29-35, 383-385](../../src/ac_track_exporter/addon/sample_section.py) | m |
 | Bar Sport, cortile, albero d'ombra rispetto al campione 1 | [event_adapter.py:61-98](../../src/ac_track_exporter/addon/event_adapter.py) | m |
 | Profilo regionale (pianura 45 m, colline 650 m a nord), cresta +22 m | [horizon_adapter.py:28, 63-69](../../src/ac_track_exporter/addon/horizon_adapter.py) | m s.l.m. |
-| Luci notturne `_LIGHTS` e curva crepuscolare | [mizzole_lighting.py:11-33](../../src/ac_track_exporter/track/mizzole_lighting.py) | m |
+| Luci fisse `_GANTRIES` / `_LIGHTS`, curva crepuscolare, `[LIGHT_POLLUTION]` di Verona | [mizzole_lighting.py](../../src/ac_track_exporter/track/mizzole_lighting.py) | m, km |
+| Tratti di prato aperto e moduli scelti | [plan_boundaries.py](../../scripts/plan_boundaries.py) (`STRETCHES`) | m |
+| Varianti degli sponsor e loro texture | [furniture_adapter.py](../../src/ac_track_exporter/addon/furniture_adapter.py) (`SPONSORS`) | — |
 | Varianti `castagne`, `bisano`, `mizzole_end` dei cartelli di località (e testo disegnato nell'atlante) | [furniture_adapter.py:293-294](../../src/ac_track_exporter/addon/furniture_adapter.py), [props_atlas.py:15-17](../../src/ac_track_exporter/track/props_atlas.py) | — |
 | Grip di `GRASS` e `VERGE` | [build_real_road.py:403-408](../../scripts/build_real_road.py) | — |

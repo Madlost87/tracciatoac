@@ -16,7 +16,8 @@ nelle texture.
 |---|---|---|---|
 | `mizzole-guardrails-streetview.json` | [assets/](../../assets/mizzole-guardrails-streetview.json) | 15 tratti di guardrail | [roadside_adapter.py:23](../../src/ac_track_exporter/addon/roadside_adapter.py) |
 | `mizzole-fences-streetview.json` | [assets/](../../assets/mizzole-fences-streetview.json) | 35 tratti di recinzione | [fence_adapter.py:50](../../src/ac_track_exporter/addon/fence_adapter.py) |
-| `mizzole-furniture-streetview.json` | [assets/](../../assets/mizzole-furniture-streetview.json) | 74 elementi di arredo e **cartelli verticali** | [furniture_adapter.py:48](../../src/ac_track_exporter/addon/furniture_adapter.py) |
+| `mizzole-furniture-streetview.json` | [assets/](../../assets/mizzole-furniture-streetview.json) | 190 righe: arredo, **cartelli verticali**, lampioni, lucette, bidoni col fuoco, fumogeni e cartelloni degli sponsor | [furniture_adapter.py](../../src/ac_track_exporter/addon/furniture_adapter.py) |
+| `mizzole-boundaries.json` | [assets/](../../assets/mizzole-boundaries.json) | 71 moduli di confine sui prati aperti (`source: placed`, non da Street View) | [boundary_modules.py](../../src/ac_track_exporter/track/boundary_modules.py) via [fence_adapter.py](../../src/ac_track_exporter/addon/fence_adapter.py) |
 | `mizzole-markings-streetview.json` | [assets/](../../assets/mizzole-markings-streetview.json) | mezzeria, bordi, strisce pedonali, bande | [road_markings.py:132](../../src/ac_track_exporter/track/road_markings.py) via [build_real_road.py:264](../../scripts/build_real_road.py) |
 | `guardrails.json` | cartella sorgente del progetto (`track-sources/mizzole-castagne/`, fuori dal repository) | 1 tratto del rilievo di base (1468–1526 m sinistra) | [roadside_adapter.py:18](../../src/ac_track_exporter/addon/roadside_adapter.py) |
 | [street-view-full-route.md](../references/street-view-full-route.md) | `docs/references/` | il rilievo leggibile: una riga ogni 400 m e il riepilogo di come è stato applicato | persone |
@@ -162,7 +163,7 @@ ignorato senza errore.
 
 | Campo | Obbligatorio | Default | Significato |
 |---|---|---|---|
-| `kind` | sì | — | uno dei 15 tipi sotto |
+| `kind` | sì | — | uno dei 19 tipi sotto |
 | `station_m` | sì | — | stazione del centro dell'oggetto |
 | `side` | sì | — | `"left"` o `"right"` |
 | `gap_m` | no | 1,5 | distanza dal bordo carreggiata al punto d'appoggio |
@@ -189,7 +190,11 @@ e varianti ([furniture_adapter.py:256-346](../../src/ac_track_exporter/addon/fur
 | `cabinet` | armadio tecnico | `white`; vuoto = grigio |
 | `meter_box` | cassetta contatore su palo | — |
 | `shrine` | capitello votivo | — |
-| `lamp` | lampione di 6 m | sporgenza del braccio in metri (`"0.9"` o `0.9`); vuoto = 0,7 |
+| `lamp` | lampione di 8 m con luce CSP | sporgenza del braccio in metri (`"0.9"` o `0.9`); vuoto = 0,7 |
+| `led` | lucetta degli organizzatori su paletto da 1 m, con luce CSP | **obbligatoria**: `red` (esterno curva, lampeggia) o `green` (interno, fissa) |
+| `fire_barrel` | bidone col fuoco dei tifosi (fuoco `Particles_Bonfire` di CSP) | — |
+| `flare` | fumogeno dei tifosi: **nessuna mesh**, solo il fumo di CSP (`Particles_Flare`) | **obbligatoria**: `red`, `pink`, `yellow`, `green`, `blue` |
+| `sponsor` | cartellone di uno sponsor | **obbligatoria**: `md_banner`, `sempre_se` (striscioni 2,6 × 1,3 m) o `md_logo` (cartello 0,9 m su palo) |
 
 `reverse` inverte di 180° l'orientamento dei pannelli e dei triangoli di qualunque tipo
 (nessuna riga lo usa tranne il cartello di direzione a 5505 m).
@@ -199,6 +204,7 @@ Controlli in `load_layout` ([furniture_adapter.py:48-57](../../src/ac_track_expo
 | Errore | Causa |
 |---|---|
 | `Invalid furniture row …` | `kind` sconosciuto o `side` non valido |
+| `Marker light without colour …`, `Sponsor must be one of …`, `Flare colour must be one of …` | `variant` mancante o sconosciuta per `led`, `sponsor`, `flare` |
 | `Furniture row without source …` | `source` mancante o diverso da `street_view` / `placed` |
 | `Furniture row beyond the 7369 m route …` | `station_m` fuori da `[0, lunghezza − 1)`, cioè oltre 7367,5 m |
 

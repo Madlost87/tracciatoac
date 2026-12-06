@@ -6,7 +6,31 @@ deve essere annotata qui con il motivo.
 
 ## [Unreleased] — 0.1.0.dev0
 
+### Cambiato
+- Cronometraggio A→B con la convenzione dei mod di cronoscalata: le strade aperte hanno
+  `AC_AB_START_L/R` (40 m; a Mizzole 60 m) e `AC_AB_FINISH_L/R` (30 m prima della fine; a
+  Mizzole 100 m) al posto di `AC_TIME_0`/`AC_TIME_1`, più `AC_HOTLAP_START_0` dietro la via
+  (a Mizzole sulla griglia, 34 m). I circuiti chiusi tengono `AC_TIME_0` e
+  `AC_HOTLAP_START_0`. I portali di partenza e arrivo stanno sui nuovi helper. Tolto
+  l'avviso `ROAD_OPEN_TIMING`; nuovo errore `HELPER_AB_UNPAIRED`; `HELPER_TIME_MISSING` ora
+  accetta anche la coppia A→B. Il palo di ogni porta sta 1 m fuori dal bordo reale in quel
+  punto (prima: metà della larghezza nominale della strada).
+- `data/map.ini` generato con `map.png` (`render_map_ini`, `images.top_down_frame`): WIDTH,
+  HEIGHT, MARGIN 20, SCALE_FACTOR (m per pixel), X/Z_OFFSET, come le mappe Kunos e dei mod
+  di cronoscalata. La carreggiata nella mappa è ingrossata di 2 pixel per lato, così resta
+  leggibile su 7 km.
+- `ui_track.json` ha `geotags` (`["45.486085 N", "11.082858 E"]`) dall'origine della linea
+  centrale (`TrackMetadata.geotags`, `ui.format_geotags`): CSP e Sol li usano per sole,
+  luna e fuso orario.
+
 ### Corretto (profilo)
+- Pianoro seguito da discesa: nuova chiave di progetto `forced_grade_m` (lista di
+  `[da_m, a_m, pendenza_%, ricongiungimento_m]`) e `geo.centerline.forced_grade`, che
+  impone una salita o discesa che il DTM non mostra e poi torna alle quote misurate. Mizzole,
+  da tre screenshot in gioco: 682–724 m diventa un pianoro continuo (`continuous_grade_m`),
+  724–798 m scende con continuità all'1,5 % anche se il DTM è piatto (10,03 → 10,05 m):
+  10,03 m a 724, 9,57 a 760, 8,92 a 798; da lì ritorna alle quote reali a 880 m (pendenza
+  massima +3 %). Procedura nel manuale, capitolo 05 §15.5.
 - Dune segnalate in gioco: chiave di progetto `continuous_grade_m` (lista di tratti in metri)
   e `geo.centerline.continuous_grade`, che rende ogni tratto una sola salita o discesa
   (Hermite con quota e pendenza invariate agli estremi). I metri si ricavano dal replay con
@@ -23,6 +47,36 @@ deve essere annotata qui con il motivo.
   levigatura uniforme è stata provata e scartata perché ammorbidiva anche le pendenze vere.
 
 ### Aggiunto
+- Notte (`track/mizzole_lighting.py`, `addon/furniture_adapter.py`): 79 lampioni alti 8 m
+  (7 visti su Street View, 72 aggiunti) con una luce CSP ciascuno, presa dalla posizione
+  della testa del lampione (portata 40 m, `SPOT` 140); al massimo ~110 m tra due lampioni
+  (test: ≤ 115 m). Le due luci dei portali restano fisse. Accensione sull'altezza del sole
+  (`CONDITION` con LUT 83° → 94°). `[LIGHT_POLLUTION]`: bagliore del cielo di Verona.
+- Evento: 12 lucette LED degli organizzatori su paletti da 1 m in 6 curve pericolose, rossa
+  lampeggiante all'esterno e verde fissa all'interno (materiali `mat_led_red`/`_green`,
+  accesi da CSP); 10 bidoni col fuoco dei tifosi (`Particles_Bonfire` di CSP, sempre accesi,
+  braci `mat_fire_glow`).
+- Fumogeni dei tifosi: tipo di arredo `flare` (varianti `red`, `pink`, `yellow`, `green`,
+  `blue`), senza mesh; la build scrive `[ACTX_FLARE_k : Particles_Flare]` con `Position` e
+  `Color` (modello CSP di `common/particles_track.ini`: fumo colorato, scintille, luce
+  tremolante di 12 m), attivi giorno e notte. 12 fumogeni accanto ai bidoni e all'arrivo.
+- Cartelloni degli sponsor: tipo di arredo `sponsor`, varianti `md_banner` (Carrozzeria
+  Autofficina Revisioni MD), `sempre_se` (Gruppo Sempre Se' Mizzole) e `md_logo`
+  (cartello quadrato). Striscioni 2,6 × 1,3 m su due paletti di legno, bordo basso a
+  0,35 m, lungo la banchina e girati di 25° verso chi arriva; cartello 0,9 m su un palo di
+  2,35 m. Materiale proprio `mat_sponsor_<variante>`, oggetti
+  `SCENERY_props_sponsor_<variante>`, senza collisione. Texture in `assets/sponsors/` da
+  `scripts/make_sponsor_textures.py`. 16 cartelloni a partenza, arrivo e vicino ai tifosi,
+  all'interno delle curve. Arredo: da 74 a 190 righe.
+- Dieci moduli di confine per i prati aperti (`track/boundary_modules.py`,
+  `addon/fence_adapter.py`, `scripts/plan_boundaries.py`, `assets/mizzole-boundaries.json`):
+  `muro_edera`, `muretto_cancellata`, `aiuola`, `siepe_lauro`, `vigneto_pali`,
+  `rete_pali_legno`, `muretto_secco_lavanda`, `staccionata_croce`, `siepe_spontanea`,
+  `paracarri_catena`. 71 righe, ~2,5 km su 20 tratti di prato aperto classificati con il
+  `landuse` OSM e la distanza dalle case; almeno 1,2 m dal bordo, +1 m all'esterno delle
+  curve. Le parti morbide (edera, fiori, lavanda, rovi, catena) sono
+  `SCENERY_boundary_soft_*`, senza collisione. Nove texture nuove in `assets/props/`
+  (`scripts/make_roadside_textures.py`).
 - Pubblicazione: manuale in italiano (`docs/manuale/`, 11 capitoli), `ATTRIBUZIONI.md`,
   rilascio pronto da installare (`release/`, `scripts/make_release.py`, `.blend` ripulito dai
   percorsi locali con `scripts/clean_blend_for_release.py`; metadati dei render tolti con
@@ -99,6 +153,14 @@ deve essere annotata qui con il motivo.
 - Triangoli totali ~472.000; KN5 ~98 MB.
 
 ### Corretto
+- Radici degli alberi sospese sui pendii: `impostors.ground_card_feet` (materiali in
+  `GROUNDED_MATERIALS`), chiamata alla fine della vegetazione in `build_real_road.py`, porta
+  i due angoli bassi di ogni carta di albero, ulivo, arbusto ed erba di banchina 15 cm sotto
+  il terreno; la cima resta dov'era. Mizzole: 42.578 carte, 36.693 angoli abbassati, nessuna
+  carta più sospesa (prima ~27 % degli angoli degli ulivi, fino a 2 m; scarto massimo
+  corretto su tutte le carte 8,6 m).
+- Luci notturne: non più otto luci fisse nei due borghi, ma una per lampione (vedi
+  "Aggiunto").
 - **UV di tutte le mesh sbagliate nel KN5** (causa vera di "buchi azzurri", sagome strane,
   asfalto "a piastrelle", edifici e alberi con texture strisciate): `blender_adapter`
   prendeva il riferimento alla mappa UV prima di `calc_tangents()`, che rialloca i dati

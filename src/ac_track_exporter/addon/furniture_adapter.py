@@ -11,7 +11,17 @@ the existing ``mat_curve_chevron``. Objects:
 * ``SCENERY_props_heavy``: dumpsters, glass bells, cabinets, the shrine (collision walls);
 * ``SCENERY_pole_lamps``: street-lamp poles (collision posts);
 * ``SCENERY_props_light``: signs, bins, benches, mirror, lamp heads (no collision);
-* ``SCENERY_props_chevrons``: modular curve delineators.
+* ``SCENERY_props_chevrons``: modular curve delineators;
+* ``SCENERY_props_led_red`` / ``SCENERY_props_led_green``: organisers' marker lights on short posts,
+  own materials so CSP can light them at night (``mizzole_lighting``);
+* ``SCENERY_props_fire_glow``: the embers inside the fans' fire barrels (the drums are heavy props);
+* ``SCENERY_props_sponsor_*``: sponsor banners on two stakes and square boards on a post, each sponsor
+  its own texture in assets/sponsors/ (``scripts/make_sponsor_textures.py``);
+* ``flare`` rows draw nothing: they mark where fans hold a coloured smoke flare, which CSP draws
+  (``Particles_Flare`` in ``mizzole_lighting``).
+
+``place_furniture`` also returns ``night``: where every lamp head, marker light and barrel ended
+up (Blender metres), so the CSP lights sit exactly on the meshes.
 """
 
 from __future__ import annotations
@@ -27,17 +37,29 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 from ..core.model import Vec3
+from ..track.mizzole_lighting import FLARE_RGB
 from ..track.props_atlas import region_uv, swatch_uv
 from . import impostors as imp
 from .fence_adapter import PROPS, Route, ground_bvh
 
 UV = tuple[float, float, float, float]
 KINDS = ("dumpster", "glass_bell", "bins", "pole_bin", "bench", "mirror", "place_sign", "warning_sign",
-         "direction_sign", "pedestrian_sign", "chevron", "cabinet", "meter_box", "shrine", "lamp")
-HEAVY = {"dumpster", "glass_bell", "cabinet", "shrine"}
+         "direction_sign", "pedestrian_sign", "chevron", "cabinet", "meter_box", "shrine", "lamp", "led",
+         "fire_barrel", "sponsor", "flare")
+HEAVY = {"dumpster", "glass_bell", "cabinet", "shrine", "fire_barrel"}
+LED_COLOURS = ("red", "green")
+# Night materials: separate names, same atlas; CSP adds the glow (MATERIAL_ADJUSTMENT on ksEmissive).
+GLOW_MATERIALS = {"led_red": "mat_led_red", "led_green": "mat_led_green", "fire_glow": "mat_fire_glow"}
+SPONSORS_DIR = PROPS.parent / "sponsors"
+# variant -> (texture, shape): banner 2.6 x 1.3 m on two stakes, board 0.9 m square on a post
+SPONSORS = {"md_banner": ("sponsor_md_banner.png", "banner"),
+            "sempre_se": ("sponsor_sempre_se.png", "banner"),
+            "md_logo": ("sponsor_md_logo.png", "board")}
+FLARE_COLOURS = tuple(FLARE_RGB)
+BANNER_W, BANNER_H, BANNER_FOOT = 2.6, 1.3, 0.35
 OBSTACLES = ("CONTEXT_buildings", "CONTEXT_facades", "CONTEXT_walls", "CONTEXT_concrete", "SCENERY_START_",
              "SCENERY_FINISH_", "SCENERY_Mizzole_", "SCENERY_sample_stone", "SCENERY_sample_plaster",
-             "SCENERY_sample_concrete", "SCENERY_drystone_wall", "SCENERY_fence_")
+             "SCENERY_sample_concrete", "SCENERY_drystone_wall", "SCENERY_fence_", "SCENERY_boundary_")
 
 
 def layout_path() -> Path | None:
@@ -52,6 +74,12 @@ def load_layout(path: Path, length_m: float) -> list[dict[str, Any]]:
             raise ValueError(f"Invalid furniture row {row}")
         if row.get("source") not in ("street_view", "placed"):
             raise ValueError(f"Furniture row without source {row}")
+        if row["kind"] == "led" and row.get("variant") not in LED_COLOURS:
+            raise ValueError(f"Marker light without colour {LED_COLOURS}: {row}")
+        if row["kind"] == "sponsor" and row.get("variant") not in SPONSORS:
+            raise ValueError(f"Sponsor must be one of {tuple(SPONSORS)}: {row}")
+        if row["kind"] == "flare" and row.get("variant") not in FLARE_COLOURS:
+            raise ValueError(f"Flare colour must be one of {tuple(FLARE_COLOURS)}: {row}")
         if not 0 <= float(row["station_m"]) < length_m - 1:
             raise ValueError(f"Furniture row beyond the {length_m:.0f} m route: {row}")
     return list(rows)
@@ -182,8 +210,9 @@ def place_furniture(points: list[Vec3], widths: tuple[float, ...],
     node.interpolation = "Linear"
     chevron_mat = bpy.data.materials.get("mat_curve_chevron")
 
-    batches = {key: Batch() for key in ("heavy", "light", "pole", "chevron")}
-    stats: dict[str, Any] = {"placed": 0, "skipped": [], "moved": 0, "by_kind": {}}
+    batches = {key: Batch() for key in ("heavy", "light", "pole", "chevron", *GLOW_MATERIALS,
+                                        *(f"sponsor_{v}" for v in SPONSORS))}
+    stats: dict[str, Any] = {"placed": 0, "skipped": [], "moved": 0, "by_kind": {}, "night": []}
     metal, dark, galv = region_uv("metal"), swatch_uv("dark_grey"), swatch_uv("galvanised")
 
     def turn_at(s: float) -> int:
@@ -198,7 +227,9 @@ def place_furniture(points: list[Vec3], widths: tuple[float, ...],
         gap = float(row.get("gap_m", 1.5))
         variant = row.get("variant", "")
         footprint = 0.15 if kind in ("chevron", "warning_sign", "pedestrian_sign", "mirror", "pole_bin",
-                                     "lamp", "place_sign", "direction_sign", "meter_box") else 0.6
+                                     "lamp", "place_sign", "direction_sign", "meter_box", "led") else 0.6
+        if kind == "sponsor" and SPONSORS.get(variant, ("", ""))[1] == "banner":
+            footprint = BANNER_W / 2  # the whole banner keeps clear of walls and fences
         spot = None
         for extra in (0.0, 0.8, 1.6):
             p = route.offset(s, side, gap + extra)
@@ -225,9 +256,18 @@ def place_furniture(points: list[Vec3], widths: tuple[float, ...],
         facing = facing.normalized() if facing.length > 1e-3 else tangent
         if variant == "reverse":
             facing = -facing
+        if kind == "sponsor":  # along the verge, turned 25 deg towards the approaching driver
+            facing = (outward * math.cos(math.radians(25)) + tangent * math.sin(math.radians(25))).normalized()
         right = Vector((facing.y, -facing.x, 0))
         target = batches["heavy" if kind in HEAVY else "light"]
         _build(kind, variant, frame, spot, right, side, turn_at(s), target, batches, metal, dark, galv)
+        source = {"led": (0.0, 0.0, 0.95), "fire_barrel": (0.0, 0.0, 1.0), "flare": (0.0, 0.0, 1.4)}.get(kind)
+        if kind == "lamp":  # under the head at the end of the arm
+            source = (0.0, -(float(variant) if variant else 0.7), 7.7)
+        if source is not None:
+            head = frame(*source)
+            stats["night"].append({"kind": kind, "variant": variant, "station_m": s, "side": side,
+                                   "position": (head.x, head.y, head.z), "outward": (outward.x, outward.y)})
         stats["placed"] += 1
         stats["by_kind"][kind] = stats["by_kind"].get(kind, 0) + 1
 
@@ -236,6 +276,19 @@ def place_furniture(points: list[Vec3], widths: tuple[float, ...],
     triangles += batches["pole"].link("SCENERY_pole_lamps", mat)
     if chevron_mat is not None:
         triangles += batches["chevron"].link("SCENERY_props_chevrons", chevron_mat)
+    for key, name in GLOW_MATERIALS.items():
+        if batches[key].faces:
+            glow = mat.copy()
+            glow.name = name
+            triangles += batches[key].link(f"SCENERY_props_{key}", glow)
+    for variant, (texture, _) in SPONSORS.items():
+        batch = batches[f"sponsor_{variant}"]
+        if batch.faces and (SPONSORS_DIR / texture).is_file():
+            sponsor = mat.copy()
+            sponsor.name = f"mat_sponsor_{variant}"
+            node = next(n for n in sponsor.node_tree.nodes if n.type == "TEX_IMAGE")
+            node.image = imp.load_image(texture, SPONSORS_DIR)
+            triangles += batch.link(f"SCENERY_props_sponsor_{variant}", sponsor)
     stats["triangles"] = triangles
     return stats
 
@@ -339,8 +392,33 @@ def _build(kind: str, variant: str, f: Local, spot: Vector, right: Vector, side:
         for y, order in ((0.0, (-1, 1)), (1.0, (1, -1))):
             b.poly([f(order[0] * 0.6, y, 1.95), f(order[1] * 0.6, y, 1.95), f(0, y, 2.35)],
                    [((plaster[0] + plaster[2]) / 2, (plaster[1] + plaster[3]) / 2)] * 3)
-    elif kind == "lamp":  # 6 m pole, arm over the verge, head at ~5.8 m
+    elif kind == "lamp":  # 8 m pole, arm over the verge, head at ~7.8 m (LAMP_HEAD_M)
         reach = float(variant) if variant else 0.7
-        f.box(batches["pole"], 0, 0, -0.3, 6.0, 0.14, 0.14, metal, top=galv)
-        f.box(light, 0, -reach / 2, 5.86, 5.94, 0.06, reach, metal)
-        f.box(light, 0, -reach, 5.72, 5.9, 0.3, 0.6, swatch_uv("dark_grey"), top=galv)
+        f.box(batches["pole"], 0, 0, -0.3, 8.0, 0.16, 0.16, metal, top=galv)
+        f.box(light, 0, -reach / 2, 7.86, 7.94, 0.06, reach, metal)
+        f.box(light, 0, -reach, 7.72, 7.9, 0.3, 0.6, swatch_uv("dark_grey"), top=galv)
+    elif kind == "led":  # organisers' marker light: 1 m stake, 10 cm lens on top
+        post(0, 0, 0.9, 0.04)
+        f.box(batches[f"led_{variant}"], 0, 0, 0.9, 1.0, 0.1, 0.1, swatch_uv("white"))
+    elif kind == "fire_barrel":  # 200 l steel drum, open top, embers 10 cm below the rim
+        rust = swatch_uv("brown")
+        f.prism(b, 0, 0, 0.0, 0.88, 0.29, 10, rust, swatch_uv("black"))
+        # glowing heap of embers just proud of the rim (the drum's own lid stays hidden under it)
+        f.prism(batches["fire_glow"], 0, 0, 0.8, 0.89, 0.26, 10, swatch_uv("orange"), swatch_uv("orange"),
+                apex=0.12)
+    elif kind == "sponsor":
+        _, shape = SPONSORS[variant]
+        into = batches[f"sponsor_{variant}"]
+        # back of the print: the texture's own border colour (a corner texel)
+        back = (0.004, 0.004, 0.006, 0.006)
+        if shape == "banner":  # PVC banner tied to two wooden stakes
+            for k in (-1, 1):
+                p = spot + right * (BANNER_W / 2 * k) - toward_driver * 0.04
+                Local(p, f.x, f.y).box(light, 0, 0, -0.3, BANNER_FOOT + BANNER_H + 0.1, 0.05, 0.05,
+                                       swatch_uv("brown"), top=swatch_uv("brown"))
+            panel(into, sign_centre(BANNER_FOOT + BANNER_H / 2) - toward_driver * 0.04, right,
+                  BANNER_W, BANNER_H, (0.0, 0.0, 1.0, 1.0), back)
+        else:  # square board on a post
+            post(0, 0, 2.35, 0.07)
+            panel(into, sign_centre(1.8), right, 0.9, 0.9, (0.0, 0.0, 1.0, 1.0), back)
+    # "flare": nothing to draw, CSP adds the smoke at the night/FX source

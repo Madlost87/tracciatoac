@@ -202,7 +202,8 @@ La build riceve un solo argomento: un piccolo file JSON. Quello d'esempio è
 | `slug` | sì | nome della cartella del tracciato e del KN5; solo minuscole, cifre e `_`, massimo 63 caratteri ([package.py:35](../../src/ac_track_exporter/track/package.py)). Con il valore `actx_mizzole_castagne` la build aggiunge anche le luci e il file CSP (vedi sotto) |
 | `name` | sì | nome mostrato nel gioco (`ui_track.json`) |
 | `bump_min_radius_m` | no | soglia (m, predefinita 100) sotto cui `repair_bumps` corregge le buche del profilo; vedi [06](06-replicare-un-altro-tracciato.md) §3 |
-| `continuous_grade_m` | no | lista di tratti `[da, a]` in metri dalla partenza da trasformare in **una** salita o discesa continua; si compila con la procedura del paragrafo 15 |
+| `continuous_grade_m` | no | lista di tratti `[da, a]` in metri dalla partenza da trasformare in **una** salita o discesa continua (o in un pianoro); si compila con la procedura del paragrafo 15 |
+| `forced_grade_m` | no | lista di `[da, a, pendenza_%, ricongiungimento]` (metri, metri, %, metri): da `da` ad `a` la strada sale o scende con quella pendenza anche se il DTM non lo mostra, poi torna alle quote misurate a `ricongiungimento`; paragrafo 15.5 |
 | `tracks_dir` | no | percorso di `content\tracks`; viene solo scritto nelle impostazioni dell'add-on dentro il `.blend` ([riga 444](../../scripts/build_real_road.py)). Se manca resta vuoto: nessun problema |
 
 Dettagli verificati nel codice:
@@ -214,9 +215,10 @@ Dettagli verificati nel codice:
 - il file è letto con `utf-8-sig`, quindi va bene anche se il Blocco note aggiunge il BOM;
 - il caso speciale [build_real_road.py:412-428](../../scripts/build_real_road.py): **solo** se
   lo slug è esattamente `actx_mizzole_castagne`, la build scrive `extension/ext_config.ini`
-  partendo da [assets/mizzole-csp.ini](../../assets/mizzole-csp.ini) e aggiungendo le otto
-  luci notturne di [mizzole_lighting.py](../../src/ac_track_exporter/track/mizzole_lighting.py),
-  poi aggiorna l'impronta nel manifest. Con un altro slug il pacchetto esce **senza**
+  partendo da [assets/mizzole-csp.ini](../../assets/mizzole-csp.ini) e aggiungendo le luci
+  notturne, i fuochi e i fumogeni di [mizzole_lighting.py](../../src/ac_track_exporter/track/mizzole_lighting.py)
+  (una luce per lampione, vedi [07](07-scenografia.md) §7.12), poi aggiorna l'impronta nel
+  manifest. Con un altro slug il pacchetto esce **senza**
   configurazione CSP: niente GrassFX, regolazioni RainFX né luci.
 
 Per prove personali (altre cartelle di output, percorsi assoluti) crea una copia con nome
@@ -634,6 +636,37 @@ circa 1 m a metà tratto.
 
 Per tornare indietro basta togliere il tratto dalla lista e ricostruire, oppure reinstallare
 il backup (paragrafo 11.5).
+
+### 15.5 Pianoro e discesa che il DTM non vede
+
+A volte chi guida sa che la strada scende, ma il DTM lì è piatto: livellare non basta, la
+discesa va imposta. Caso di Mizzole, da tre screenshot in gioco (F8 da fermo, come in
+15.1, con `locate_screenshots.py --last 3`): a 682 m inizia un pianoro, a 724 m la strada
+deve cominciare a scendere e a 798 m la discesa è ancora in corso. Il DTM dava 10,03 m a
+724 e 10,05 m a 798: nessuna discesa.
+
+1. Il pianoro è un tratto normale di `continuous_grade_m` (una sola curva fra le quote
+   misurate ai due estremi).
+2. La discesa va in `forced_grade_m` come `[da, a, pendenza_%, ricongiungimento]`:
+
+   ```json
+   "continuous_grade_m": [[510, 664], [682, 724]],
+   "forced_grade_m": [[724, 798, -1.5, 880]]
+   ```
+
+3. Ricostruisci, installa e riprova come in 15.4. La linea centrale riporta la lista nel
+   campo `forced_grade_m`.
+
+Che cosa fa ([centerline.py, `forced_grade`](../../src/ac_track_exporter/geo/centerline.py)),
+dopo `continuous_grade`: da `da` (quota e pendenza invariate) una curva di Hermite porta la
+strada ad `a` alla quota `quota(da) + pendenza × lunghezza`, arrivando con quella pendenza;
+una seconda curva la riporta alla quota e alla pendenza misurate a `ricongiungimento`. Fuori
+da `da`–`ricongiungimento` il profilo non cambia. A Mizzole: 10,03 m a 724, 9,57 a 760,
+8,92 a 798, poi ritorno alle quote reali a 880 m con pendenza massima +3 %.
+
+Usala solo dove chi guida conosce la strada meglio del DTM: sposta quote reali. Scegli
+`ricongiungimento` abbastanza lontano da non creare un gradino (la build si ferma se un
+tratto esce dalla strada o se `da < a < ricongiungimento` non vale).
 
 Prossimi passi: per guidare e valutare il risultato vedi
 [10-verifica-e-qualita.md](10-verifica-e-qualita.md); per modificare la scena in Blender

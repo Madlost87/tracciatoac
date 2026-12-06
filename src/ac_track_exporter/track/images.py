@@ -53,22 +53,13 @@ def is_placeholder_png(data: bytes) -> bool:
     return PLACEHOLDER_COMMENT.encode("latin-1") in data[:256]
 
 
-def rasterize_top_down(
-    triangles: Sequence[tuple[Vec3, Vec3, Vec3]],
-    size: int,
-    fg: RGBA,
-    bg: RGBA,
-    margin: int = 8,
-) -> tuple[int, int, list[RGBA]]:
-    """Fill AC-space triangles projected on the X/Z plane into a square-fitting image.
+def top_down_frame(
+    triangles: Sequence[tuple[Vec3, Vec3, Vec3]], size: int, margin: int = 8
+) -> tuple[float, float, float, int, int]:
+    """(min_x, min_z, pixels per metre, width, height) of the top-down image.
 
-    The image keeps the aspect ratio of the footprint; longest side == ``size``.
-    Orientation: map-like, east (+X) to the right and north (-Z in AC, +Y in
-    Blender) at the top. The in-game map alignment is governed by map.ini,
-    which the MVP does not emit.
+    Pixel = (margin + (x - min_x) * scale, margin + (z - min_z) * scale); longest side == ``size``.
     """
-    if not triangles:
-        return size, size, [bg] * (size * size)
     xs = [p[0] for t in triangles for p in t]
     zs = [p[2] for t in triangles for p in t]
     min_x, max_x, min_z, max_z = min(xs), max(xs), min(zs), max(zs)
@@ -76,6 +67,28 @@ def rasterize_top_down(
     scale = (size - 2 * margin) / span
     w = max(1, int((max_x - min_x) * scale) + 2 * margin)
     h = max(1, int((max_z - min_z) * scale) + 2 * margin)
+    return min_x, min_z, scale, w, h
+
+
+def rasterize_top_down(
+    triangles: Sequence[tuple[Vec3, Vec3, Vec3]],
+    size: int,
+    fg: RGBA,
+    bg: RGBA,
+    margin: int = 8,
+    stroke_px: int = 0,
+) -> tuple[int, int, list[RGBA]]:
+    """Fill AC-space triangles projected on the X/Z plane into a square-fitting image.
+
+    The image keeps the aspect ratio of the footprint; longest side == ``size``.
+    Orientation: map-like, east (+X) to the right and north (-Z in AC, +Y in
+    Blender) at the top; :func:`top_down_frame` gives the transform (map.ini).
+    ``stroke_px`` thickens the footprint by that many pixels on each side, so a
+    narrow road on a long route stays readable on the in-game map.
+    """
+    if not triangles:
+        return size, size, [bg] * (size * size)
+    min_x, min_z, scale, w, h = top_down_frame(triangles, size, margin)
     px = [bg] * (w * h)
 
     def to_img(p: Vec3) -> tuple[float, float]:
@@ -97,6 +110,17 @@ def rasterize_top_down(
                 w1 = ((cx - fx) * (ay - fy) - (cy - fy) * (ax - fx)) / area
                 if w0 >= 0 and w1 >= 0 and w0 + w1 <= 1:
                     px[y * w + x] = fg
+    if stroke_px > 0:
+        filled = [i for i, c in enumerate(px) if c == fg]
+        r2 = stroke_px * stroke_px
+        offsets = [(dx, dy) for dy in range(-stroke_px, stroke_px + 1)
+                   for dx in range(-stroke_px, stroke_px + 1) if dx * dx + dy * dy <= r2]
+        for i in filled:
+            y, x = divmod(i, w)
+            for dx, dy in offsets:
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < h:
+                    px[yy * w + xx] = fg
     return w, h, px
 
 

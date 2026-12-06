@@ -8,7 +8,8 @@ Layout produced (docs/track-folder-structure.md)::
         ui/ui_track.json
         ui/preview.png        (placeholder)
         ui/outline.png        (generated from road footprint)
-        map.png               (generated from road footprint, no map.ini yet)
+        map.png               (generated from road footprint)
+        data/map.ini          (aligns map.png with the world, see render_map_ini)
         ac_track_exporter.json  (manifest: generator, file hashes)
 
 No models.ini: a single-layout track with ``<slug>.kn5`` does not need one
@@ -66,6 +67,32 @@ def _node_triangles(node: MeshNode) -> list[Triangle]:
     return [(p[i[k]], p[i[k + 1]], p[i[k + 2]]) for k in range(0, len(i), 3)]
 
 
+MAP_SIZE_PX = 1024
+MAP_MARGIN_PX = 20
+MAP_STROKE_PX = 2
+
+
+def render_map_ini(road: list[Triangle]) -> str:
+    """``data/map.ini`` for ``map.png``: pixel = (world X/Z + OFFSET) / SCALE_FACTOR.
+
+    Same keys and meaning as the maps of Kunos and of the hill-climb mods
+    (WIDTH/HEIGHT = image size in pixels, SCALE_FACTOR = metres per pixel).
+    """
+    min_x, min_z, scale, w, h = images.top_down_frame(road, MAP_SIZE_PX, MAP_MARGIN_PX)
+    metres = 1.0 / scale
+    return (
+        "[PARAMETERS]\n"
+        f"WIDTH={w}\n"
+        f"HEIGHT={h}\n"
+        f"MARGIN={MAP_MARGIN_PX}\n"
+        f"SCALE_FACTOR={metres:.6f}\n"
+        f"MAX_SIZE={MAP_SIZE_PX}\n"
+        f"X_OFFSET={MAP_MARGIN_PX * metres - min_x:.3f}\n"
+        f"Z_OFFSET={MAP_MARGIN_PX * metres - min_z:.3f}\n"
+        "DRAWING_SIZE=10\n"
+    )
+
+
 def used_surface_keys(doc: Kn5Document) -> set[str]:
     keys = set()
     for node in doc.mesh_nodes():
@@ -92,8 +119,12 @@ def build_files(
     road = _road_triangles(doc)
     w, h, px = images.rasterize_top_down(road, 512, (255, 255, 255, 255), (0, 0, 0, 0))
     files["ui/outline.png"] = images.encode_png_rgba(w, h, px, images.PLACEHOLDER_COMMENT)
-    w, h, px = images.rasterize_top_down(road, 1024, (255, 255, 255, 255), (0, 0, 0, 0))
+    w, h, px = images.rasterize_top_down(
+        road, MAP_SIZE_PX, (255, 255, 255, 255), (0, 0, 0, 0), MAP_MARGIN_PX, MAP_STROKE_PX
+    )
     files["map.png"] = images.encode_png_rgba(w, h, px, images.PLACEHOLDER_COMMENT)
+    if road:
+        files["data/map.ini"] = render_map_ini(road).encode("utf-8")
     w, h, px = images.rasterize_top_down(road, 355, (220, 220, 220, 255), (40, 70, 40, 255))
     files["ui/preview.png"] = images.encode_png_rgba(w, h, px, images.PLACEHOLDER_COMMENT)
     placeholders = ["ui/preview.png", "ui/outline.png", "map.png"]

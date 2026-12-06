@@ -123,7 +123,7 @@ Dettagli sul formato: [09-formato-kn5-e-pacchetto-ac.md](09-formato-kn5-e-pacche
 | `1WALL` | 1 | 19 084 | `1WALL_proxy`, pareti e paletti di collisione invisibili | (collisione) |
 | `CONTEXT` | 22 | 41 773 | edifici, tetti, muri, chiesa e vigneti da OpenStreetMap | nessuna |
 | `SCENERY` | 178 | 267 439 | tutta la scenografia (tabella sotto) | nessuna |
-| `AC` | 6 | 0 | helper di spawn e cronometraggio (§8.4) | — |
+| `AC` | 6 (7 dalla prossima build, con `AC_HOTLAP_START_0`) | 0 | helper di spawn e cronometraggio (§8.4) | — |
 | **Totale** | **211** | **472 140** | | |
 
 I valori di grip vengono da [ADR 0015](../decisions/0015-grip-and-collisions.md) e sono
@@ -166,26 +166,30 @@ progetto: X verso est, Y verso nord, Z in metri sopra la quota del primo punto d
 |---|---|---:|---|
 | `AC_PIT_0` | −1818,83, −978,31, −0,08 | 73,46° | piazzola box: dove compare l'auto in Pratica/Hotlap. ~31 m dall'inizio, mezzo metro di lato |
 | `AC_START_0` | −1816,78, −978,29, −0,25 | 78,14° | posizione 0 della griglia di partenza, ~34 m dall'inizio |
-| `AC_TIME_0_L` | −1789,94, −978,55, −1,45 | −107,71° | porta di cronometraggio iniziale, lato sinistro, a ~60 m |
-| `AC_TIME_0_R` | −1792,60, −986,89, −1,45 | −107,71° | idem, lato destro |
-| `AC_TIME_1_L` | 1751,45, 712,25, 353,70 | −112,84° | porta finale, sinistra, ~100 m prima della fine della strada |
-| `AC_TIME_1_R` | 1748,06, 704,19, 353,70 | −112,84° | idem, destra |
+| `AC_HOTLAP_START_0` | come `AC_START_0` | 78,14° | partenza dell'Hotlap, dietro la via |
+| `AC_AB_START_L` | −1789,94, −978,55, −1,45 | −107,71° | via del cronometraggio da A a B, lato sinistro, a ~60 m |
+| `AC_AB_START_R` | −1792,60, −986,89, −1,45 | −107,71° | idem, lato destro |
+| `AC_AB_FINISH_L` | 1751,45, 712,25, 353,70 | −112,84° | arrivo, sinistra, ~100 m prima della fine della strada |
+| `AC_AB_FINISH_R` | 1748,06, 704,19, 353,70 | −112,84° | idem, destra |
+
+Il `.blend` del rilascio attuale è precedente al cambio di nomi: lì le porte si chiamano
+ancora `AC_TIME_0_L/R` e `AC_TIME_1_L/R` e `AC_HOTLAP_START_0` manca. Le posizioni sono le
+stesse.
 
 Come li calcola la build ([build_real_road.py](../../scripts/build_real_road.py)):
 
-- gli helper sono 0,4 m sopra la linea centrale; le porte `AC_TIME_*` stanno 1 m fuori dal
+- gli helper sono 0,4 m sopra la linea centrale; le porte `AC_AB_*` stanno 1 m fuori dal
   bordo della carreggiata, una per lato;
-- `AC_START_0` e `AC_PIT_0` sono ruotati di 180° in più rispetto alle porte: nel KN5 il davanti
+- `AC_START_0`, `AC_HOTLAP_START_0` e `AC_PIT_0` sono ruotati di 180° in più rispetto alle porte: nel KN5 il davanti
   dell'auto è il +Z locale dell'helper, che in Blender corrisponde al **−Y locale** dell'empty.
   Per questo le frecce di spawn e quelle delle porte, in Blender, puntano in versi opposti.
   (Il documento [coordinate-conversion.md](../coordinate-conversion.md) descrive ancora la
   convenzione "+Y avanti" come ipotesi: per spawn e box fa fede il codice.)
-- i ~100 m dopo `AC_TIME_1` servono per rallentare dopo il traguardo
+- i ~100 m dopo `AC_AB_FINISH` servono per rallentare dopo il traguardo
   ([ADR 0014](../decisions/0014-real-road-joins-and-event.md)).
 
-C'è una sola piazzola (`pitboxes: 1`) e non c'è `AC_HOTLAP_START_0`: il validatore lo segnala
-come suggerimento (`HELPER_HOTLAP_MISSING`). Il comportamento del cronometraggio da A a B in
-gioco è indicato come non verificato nei rapporti di prova.
+C'è una sola piazzola (`pitboxes: 1`). Il cronometraggio da A a B segue la convenzione dei
+mod di cronoscalata ([cap. 9](09-formato-kn5-e-pacchetto-ac.md) §9.8).
 
 ## 8.5 Materiali e texture
 

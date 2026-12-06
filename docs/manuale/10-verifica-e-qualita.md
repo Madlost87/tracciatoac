@@ -163,7 +163,7 @@ tornare). L'elenco completo dei codici è in [docs/validation-rules.md](../valid
 
 | Gravità | Effetto | Esempi |
 |---|---|---|
-| **ERROR** | export fermato, nessun file scritto | `HELPER_START_MISSING`, `HELPER_PIT_MISSING`, `HELPER_TIME_MISSING`/`_UNPAIRED`, `HELPER_IS_MESH`, `SURF_NO_ROAD`, `SURF_UNKNOWN_KEY`, `MESH_NON_FINITE`, `MAT_NONE`, `TEX_SOURCE`, `TEX_FORMAT`, `META_SLUG`, `SELFCHECK` |
+| **ERROR** | export fermato, nessun file scritto | `HELPER_START_MISSING`, `HELPER_PIT_MISSING`, `HELPER_TIME_MISSING`/`_UNPAIRED`, `HELPER_AB_UNPAIRED`, `HELPER_IS_MESH`, `SURF_NO_ROAD`, `SURF_UNKNOWN_KEY`, `MESH_NON_FINITE`, `MAT_NONE`, `TEX_SOURCE`, `TEX_FORMAT`, `META_SLUG`, `SELFCHECK` |
 | **WARNING** | export eseguito, da controllare | `GEO_SPLIT` (mesh divisa oltre 65 536 vertici), `SURF_NO_WALL`, `HELPER_SCALED`, `UNIT_SCALE`, `NAME_CHARS`, `SCALE_TOO_LARGE` |
 | **HINT** | suggerimento | `TEX_PNG` (meglio DDS con mipmap), `TEX_NPOT`, `HELPER_HOTLAP_MISSING`, `HELPER_ORIENTATION` |
 
@@ -171,7 +171,8 @@ Sulla build attuale l'esito tipico è **0 errori, 4 avvisi, 65 suggerimenti**:
 
 - 4 × `GEO_SPLIT`: `CONTEXT_vines` e i tre `SCENERY_valley_woodland_*` vengono divisi in due nodi;
 - 62 × `TEX_PNG` (tutte le texture sono PNG), 1 × `TEX_NPOT` (`vine.png`, 768×224),
-  `HELPER_HOTLAP_MISSING` e `HELPER_ORIENTATION` (emesso sempre, per ricordare di controllare
+  `HELPER_HOTLAP_MISSING` (sparisce dalla build del 6 dicembre 2026, che ha
+  `AC_HOTLAP_START_0`) e `HELPER_ORIENTATION` (emesso sempre, per ricordare di controllare
   il verso dell'auto allo spawn).
 
 Riesportando il `.blend` a mano senza configurazione compaiono invece 4 errori
@@ -338,12 +339,12 @@ I rapporti in [docs/test-reports/](../test-reports/), in ordine:
   avvisi `TEX_PNG`);
 - aspetto di recinzioni, reti e sagome con *alpha to coverage* da vicino e da lontano;
 - urti contro le pareti invisibili di recinzioni lontane (fino a 9 m), muri a secco e guardrail;
-- cronometraggio A → B tra `AC_TIME_0` e `AC_TIME_1` e comportamento della sessione;
+- cronometraggio A → B tra `AC_AB_START` e `AC_AB_FINISH`, Hotlap e allineamento della mappa
+  con `data/map.ini` (generati dal 6 dicembre 2026);
 - la cresta di chiusura dell'orizzonte con la nebbia di CSP.
 
 **Limiti del tracciato**: larghezze stimate dalle classi regionali (×1,5), non misurate; niente
-linea IA (`ai/fast_lane.ai`); niente `data/map.ini`, quindi la mappa in gioco può non essere
-allineata; niente `AC_HOTLAP_START_0`; semaforo statico; edifici schematici.
+linea IA (`ai/fast_lane.ai`); semaforo statico; edifici schematici.
 
 **Limiti della verifica**:
 
@@ -354,7 +355,7 @@ allineata; niente `AC_HOTLAP_START_0`; semaforo statico; edifici schematici.
 - il confronto con un KN5 prodotto da ksEditor ([testing-strategy.md](../testing-strategy.md)
   §5) non è stato fatto;
 - regole di validazione candidate ma non implementate: helper sopra una superficie guidabile,
-  porte `AC_TIME` ai lati opposti, normali verso il basso, budget di triangoli
+  porte `AC_TIME`/`AC_AB` ai lati opposti, normali verso il basso, budget di triangoli
   ([validation-rules.md](../validation-rules.md)).
 
 ## 10.12 Documentazione e strumenti non allineati
